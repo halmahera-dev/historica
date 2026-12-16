@@ -12,6 +12,8 @@ There is no sidebar. A floating rail holds three buttons: the first starts a new
 
 A welcome line, a subtitle, the composer, and four example questions. Each example shows a drawing of the kind of answer it gets: a map, a timeline, a size comparison, or overlapping lifespans. Choosing an example fills the composer and focuses it without sending. The composer takes text and files. Pressing `/` anywhere on the screen focuses it. While it is empty it types out questions to ask. Focusing it holds the question on screen, Tab fills it in without sending, and Escape dismisses it. Hovering or focusing an example plays its drawing. Sending replaces the examples with the time travel wait: the hourglass turns over while the year rolls back, and lands on the answer's year when it is known. Only the four examples have a year so far. Nothing is connected to the agent yet, so the wait ends in a note that Saga can't answer yet. The draft is kept, and editing it brings the examples back.
 
+A landscape painting runs along the bottom of the screen, below the composer and mostly below the examples. It paints itself in when the screen opens, and moving the pointer through it smears the paint, which heals after a few seconds. It does not change while you type.
+
 ## Hackathon constraints
 
 From burnthechat.com, read on 17 December 2026. Check the site before you submit.

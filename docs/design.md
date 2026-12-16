@@ -171,6 +171,10 @@ Inputs and selects are filled pills with no border, ink at 6%. Focus shows the r
 
 `bg-card surface-lit rounded-4xl shadow-card`, where `shadow-card` is `0 4px 35px -10px` (`rgb(0 0 0 / 0.1)` in light, `rgb(0 0 0 / 0.5)` in dark) with no outer hairline. On hover, a card whose content is a live asset deepens to `shadow-md` and mixes 4% ink into its fill, which is a bit darker in light and a bit lighter in dark. It gets no outline.
 
+### Backdrop
+
+The new chat screen has a painting along its bottom edge. It paints itself in with brush strokes once, and the pointer smears it like wet paint. Its dry-brush top edge is measured from the bottom of the element marked `data-horizon-anchor`, so it begins near the bottom of the example cards and stays clear of the composer and the rail. It shows at 85% in light and at 42%, slightly desaturated, in dark. The WebGL renderer is in `features/chat/wet-paint.ts` and loads after the page does. Under reduced motion, or without WebGL, `backdrop-horizon` shows the painting still, 42% of the viewport tall and dissolving upward into `--background`. Both are off under reduced transparency and increased contrast. `above-horizon` lifts the centered content off it from `md` up, by up to 24% of the viewport and by less on short screens. The new chat screen is the only screen with one.
+
 ### Grid
 
 `Grid`, `Grid.System`, `Grid.Cell`, `Grid.Cross`, and `Grid.Spacer` in `packages/ui/src/components/grid.tsx`, built on `@ui-sdk/react/primitive`. Exposed 1px `--border` vertical column guides and intersection `+` crosshairs frame layout bands; multi-column `colSpan` cells default to opaque `background` or `card` surfaces so they cleanly occlude guide lines behind content.
