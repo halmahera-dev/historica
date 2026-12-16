@@ -111,6 +111,7 @@ function ComposerExample(): ReactNode {
       <Composer
         label="Example message"
         placeholder="Ask about an event"
+        suggestions={["When did the siege begin?", "Who was Mehmed II?"]}
         value={value}
         onValueChange={setValue}
         files={files}
@@ -208,7 +209,10 @@ export function Inputs(): ReactNode {
         </Frame>
       </Block>
 
-      <Block name="Composer" use="The chat input. Enter sends, Shift+Enter adds a line.">
+      <Block
+        name="Composer"
+        use="The chat input. Enter sends, Shift+Enter adds a line. With suggestions it types them out while empty, and Tab takes one."
+      >
         <Frame>
           <ComposerExample />
         </Frame>

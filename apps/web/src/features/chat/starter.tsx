@@ -2,8 +2,9 @@
 
 import type { ReactNode } from "react";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { isTyping } from "@/components/theme";
 import { TimeTravel } from "@/features/chat/time-travel";
 import type { Trip } from "@/features/chat/time-travel";
 
@@ -16,6 +17,14 @@ export interface Example {
   readonly year: number;
   readonly preview: ReactNode;
 }
+
+const daydreams = [
+  "What did Rome smell like?",
+  "Could Cleopatra have eaten pizza?",
+  "How long does it take to build a pyramid?",
+  "Did samurai and cowboys ever overlap?",
+  "What was on TV when the Berlin Wall fell?",
+];
 
 function ExampleCard({
   example,
@@ -49,6 +58,17 @@ export function Starter({ examples }: { readonly examples: readonly Example[] })
   const [files, setFiles] = useState<readonly File[]>([]);
   const [trip, setTrip] = useState<Trip | null>(null);
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const modified = event.metaKey || event.ctrlKey || event.altKey || event.repeat;
+      if (event.key !== "/" || modified || isTyping(event.target)) return;
+      event.preventDefault();
+      textarea.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const edit = (value: string): void => {
     setDraft(value);
     setTrip(null);
@@ -72,6 +92,7 @@ export function Starter({ examples }: { readonly examples: readonly Example[] })
           textareaRef={textarea}
           label="Message"
           placeholder="Show me..."
+          suggestions={daydreams}
           value={draft}
           onValueChange={edit}
           files={files}

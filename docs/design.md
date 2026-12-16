@@ -155,7 +155,7 @@ Inputs and selects are filled pills with no border, ink at 6%. Focus shows the r
 
 ### Composer
 
-`Composer` in `packages/ui/src/components/composer.tsx` is the chat input. It opens one line tall with the attach button and a rose send button on the right, and grows to 192px before it scrolls. Enter sends and Shift+Enter adds a line. Send is disabled until there is text or a file. Attached files show as pills above the text. The corner is fixed at 26px, so it reads as a pill at one line and keeps its shape as it grows.
+`Composer` in `packages/ui/src/components/composer.tsx` is the chat input. It opens one line tall with the attach button and a rose send button on the right, and grows to 192px before it scrolls. Enter sends and Shift+Enter adds a line. Send is disabled until there is text or a file. Attached files show as pills above the text. The corner is fixed at 26px, so it reads as a pill at one line and keeps its shape as it grows. Given `suggestions`, an empty composer types each one out behind a rose caret. Focus holds the current one and shows a `Tab` hint: Tab fills it in without sending, and Escape dismisses it. Under reduced motion the first one shows without typing.
 
 ### Rail and popover
 
