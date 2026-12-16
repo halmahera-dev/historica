@@ -1,0 +1,646 @@
+@import "@ui-sdk/core/layer.css";
+
+@import "tailwindcss";
+@import "./typeset.css";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+/* data-preview pins a state on the /design-system page. */
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+  &[data-preview~="hover"] {
+    @slot;
+  }
+}
+@custom-variant focus-visible (&:focus-visible, &[data-preview~="focus"]);
+/* shadcn matches only data-selected="true", but ui-sdk sets the attribute with no value. */
+@custom-variant data-selected {
+  &:where([data-selected]:not([data-selected="false"])) {
+    @slot;
+  }
+}
+@source "../../../apps/**/*.{ts,tsx}";
+@source "../**/*.{ts,tsx}";
+
+/* Rendered markdown. Fonts come from the root layout. */
+.typeset-chat {
+  --typeset-font-body: var(--font-inter);
+  --typeset-font-heading: var(--font-inter);
+  --typeset-font-mono: var(--font-geist-mono);
+  --typeset-size: 14px;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
+}
+
+.typeset-chat :where(h1, h2, h3, h4, h5, h6):not(:where(.not-typeset *)) {
+  font-weight: 520;
+}
+
+:root,
+.light {
+  --background: #f2f1ed;
+  --edge-light: rgb(255 255 255 / 0.9);
+  --edge-shade: rgb(38 37 30 / 0.06);
+  --chart-1: var(--brand);
+  --chart-2: #5e6ad2;
+  --chart-3: #c98500;
+  --chart-4: oklch(59.6% 0.145 163.225);
+  --chart-5: #2a8fd0;
+  --card: #f7f7f4;
+  --foreground: #26251e;
+  --muted-foreground: #6b675d;
+  --brand: oklch(64.5% 0.246 16.439);
+  --brand-foreground: #ffffff;
+  --brand-text: oklch(51.4% 0.222 16.935);
+  --destructive: oklch(66.6% 0.179 58.318);
+  --composer-top: var(--card);
+  --composer-bottom: color-mix(in srgb, var(--card) 97%, var(--foreground));
+  --table-heading-fill: var(--surface-raised);
+  --shadow-ambient: rgb(38 37 30 / 0.1);
+  --shadow-outline: rgb(38 37 30 / 0.05);
+  --hair-alpha: 8%;
+  --radius: 0.5rem;
+}
+
+.dark {
+  --background: #08090a;
+  --edge-light: rgb(255 255 255 / 0.07);
+  --edge-shade: rgb(0 0 0 / 0.4);
+  --chart-1: var(--brand);
+  --chart-2: #7480e0;
+  --chart-3: #f2c94c;
+  --chart-4: oklch(76.5% 0.177 163.223);
+  --chart-5: #6cb8f0;
+  --card: #0f1011;
+  --foreground: #f7f8f8;
+  --muted-foreground: #8a8f98;
+  --brand: oklch(64.5% 0.246 16.439);
+  --brand-foreground: #ffffff;
+  --brand-text: oklch(71.2% 0.194 13.428);
+  --destructive: oklch(66.6% 0.179 58.318);
+  --composer-top: color-mix(in srgb, var(--card) 95%, var(--foreground));
+  --composer-bottom: var(--card);
+  --table-heading-fill: var(--card);
+  --shadow-ambient: color-mix(in srgb, var(--background) 60%, transparent);
+  --shadow-outline: color-mix(in srgb, var(--background) 40%, transparent);
+}
+
+/* Tints mix from the literals above. Declared on .light and .dark too so a scoped band recomputes them. */
+:root,
+.light,
+.dark {
+  --surface-raised: color-mix(in srgb, var(--card) 93%, var(--foreground));
+  --faint-foreground: color-mix(in srgb, var(--muted-foreground) 62%, var(--background));
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: color-mix(in srgb, var(--foreground) 92%, var(--background));
+  --primary-foreground: var(--background);
+  --secondary: var(--surface-raised);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--card);
+  --accent: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --accent-foreground: var(--foreground);
+  --border: color-mix(in srgb, var(--foreground) var(--hair-alpha), transparent);
+  --input: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --ring: var(--brand);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--muted-foreground);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--brand-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
+@theme inline {
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --font-sans: var(--font-inter), "SF Pro Display", system-ui, sans-serif;
+  /* Inter: tailed l, serifed I, square punctuation and quotes. These codes mean other things in Geist. */
+  --font-sans--font-feature-settings: "cv05", "cv08", "ss07", "ss08";
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono--font-feature-settings: "ss01", "ss08";
+  --container-typeset: 37em;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-text: var(--brand-text);
+  --color-surface-raised: var(--surface-raised);
+  --color-faint-foreground: var(--faint-foreground);
+  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-inset: inset 0 0 0 1px var(--border);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 12px;
+  --radius-4xl: 12px;
+}
+
+@theme {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-out);
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 2px 32px var(--shadow-ambient), 0 0 0 1px var(--shadow-outline);
+  --shadow-lg: var(--shadow-md);
+  --shadow-xl: var(--shadow-md);
+  --shadow-2xl: var(--shadow-md);
+}
+
+@utility glass {
+  background-color: color-mix(in srgb, var(--background) 82%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @media (prefers-contrast: more) {
+    outline: 1px solid var(--foreground);
+  }
+}
+
+@utility glass-thin {
+  background-color: color-mix(in srgb, var(--background) 55%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-color: var(--background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@utility composer-fill {
+  background-image: linear-gradient(to bottom, var(--composer-top), var(--composer-bottom));
+
+  @media (prefers-contrast: more) {
+    background-image: none;
+    background-color: var(--composer-top);
+  }
+}
+
+@utility glass-frost {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--composer-top) 85%, transparent),
+    color-mix(in srgb, var(--composer-bottom) 85%, transparent)
+  );
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    background-image: linear-gradient(to bottom, var(--composer-top), var(--composer-bottom));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @media (prefers-contrast: more) {
+    outline: 1px solid var(--foreground);
+  }
+}
+
+@utility pressable {
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      scale: 0.97;
+    }
+  }
+}
+
+@utility mask-arc-bottom {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, currentColor 12%, transparent) 2%,
+    color-mix(in srgb, currentColor 45%, transparent) 28%,
+    currentColor 50%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, currentColor 12%, transparent) 2%,
+    color-mix(in srgb, currentColor 45%, transparent) 28%,
+    currentColor 50%
+  );
+}
+
+@utility type-display {
+  font-family: var(--font-heading);
+  font-size: clamp(2.25rem, 3.6vw + 1rem, 3.5rem);
+  font-weight: 520;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+@utility type-headline {
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 3vw + 1rem, 3rem);
+  font-weight: 520;
+  line-height: 1.05;
+  letter-spacing: -0.028em;
+}
+
+@utility type-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 520;
+  line-height: 1.3;
+  letter-spacing: -0.014em;
+}
+
+@utility type-lead {
+  font-size: clamp(1.125rem, 0.6vw + 1rem, 1.375rem);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: -0.011em;
+}
+
+@utility type-caption {
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+/* A short fade for content that replaces other content in place. */
+@utility appear {
+  animation: fade-in var(--default-transition-duration) var(--ease-out) both;
+}
+
+/* Keep chrome clear of the notch and the home indicator. The number is the smallest padding. */
+@utility pt-safe-* {
+  padding-top: max(--spacing(--value(integer)), env(safe-area-inset-top, 0px));
+}
+
+@utility pb-safe-* {
+  padding-bottom: max(--spacing(--value(integer)), env(safe-area-inset-bottom, 0px));
+}
+
+@utility transition-button {
+  transition-property: background-color, border-color, box-shadow, color, scale;
+  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes blur-in {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 8px;
+  }
+}
+
+/* Content above the fold blurs in once on load, staggered by --stagger. */
+@utility blur-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: blur-in 700ms var(--ease-out) both;
+    animation-delay: calc(var(--stagger, 0) * 70ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 300ms var(--ease-out) both;
+  }
+}
+
+/* A count badge that comes and goes while its row stays. A change of number is still. */
+@utility badge-pop {
+  /* Doubled to beat the badge's own color transition. */
+  && {
+    transition-property: opacity, scale, display;
+    transition-timing-function: var(--ease-press);
+    transition-duration: 180ms;
+    transition-behavior: allow-discrete;
+  }
+
+  &[data-enter] {
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  &[data-empty] {
+    display: none;
+    opacity: 0;
+    transition-duration: 120ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-enter] {
+      @starting-style {
+        scale: 0.9;
+      }
+    }
+
+    &[data-empty] {
+      scale: 0.95;
+    }
+  }
+}
+
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+/* A request pill made from typed text. It scales in place, so the text around it stays still. */
+@utility pill-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pill-in 160ms var(--ease-out) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 160ms var(--ease-out) both;
+  }
+}
+
+/* A stated value inside the request input. --tone is its slice color, or muted ink when it has none. */
+@utility request-pill {
+  --tone: var(--muted-foreground);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 1.375rem;
+  padding-inline: 5px 7px;
+  margin-block: -2px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--tone) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 22%, transparent);
+  color: var(--foreground);
+  line-height: 1;
+  vertical-align: baseline;
+  transition:
+    background-color var(--default-transition-duration) var(--ease-out),
+    box-shadow var(--default-transition-duration) var(--ease-out);
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+}
+
+/* Short enter for chat messages and empty-state actions. Stagger with --stagger. */
+@utility rise-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise-in 240ms var(--ease-press) both;
+    animation-delay: calc(var(--stagger, 0) * 45ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 240ms var(--ease-out) both;
+  }
+}
+
+@utility stagger-0 {
+  --stagger: 0;
+}
+
+@utility stagger-1 {
+  --stagger: 1;
+}
+
+@utility stagger-2 {
+  --stagger: 2;
+}
+
+@utility stagger-3 {
+  --stagger: 3;
+}
+
+@utility stagger-4 {
+  --stagger: 4;
+}
+
+@utility surface-interactive {
+  transition-property: background-color, box-shadow, border-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: var(--ease-press);
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--accent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 48%, transparent);
+    }
+  }
+}
+
+@utility collapse-grid {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition-property: grid-template-rows, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-press);
+
+  &[data-open="true"] {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+@utility blur-swap {
+  transition-property: opacity, filter, transform;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-press);
+
+  &[data-swapping="true"] {
+    opacity: 0.7;
+    filter: blur(2px);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+
+    &[data-swapping="true"] {
+      filter: none;
+    }
+  }
+}
+
+@utility dock-in {
+  transition:
+    opacity 240ms var(--ease-press),
+    translate 240ms var(--ease-press),
+    visibility 240ms;
+
+  @starting-style {
+    opacity: 0;
+  }
+
+  &[data-state="closed"] {
+    visibility: hidden;
+    opacity: 0;
+    transition-duration: 160ms;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @starting-style {
+      translate: 0 100%;
+    }
+
+    &[data-state="closed"] {
+      translate: 0 100%;
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    translate: 0 var(--settle-from);
+  }
+}
+
+@utility settle {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: settle 300ms var(--ease-in-out) both;
+  }
+}
+
+@utility sheen {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent);
+}
+
+@utility surface-lit {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--edge-light) 40%, transparent),
+    transparent 50%
+  );
+}
+
+@utility type-label-mono {
+  @apply font-mono;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* A data table's heading row: one soft band, lit across its top half like a panel, and closed by a
+   hairline. The hairline is a shadow because a border does not stay with a sticky cell. */
+@utility table-heading {
+  background-color: var(--table-heading-fill);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--edge-light) 40%, transparent),
+    transparent 50%
+  );
+  box-shadow: inset 0 -1px 0 var(--border);
+
+  @media (prefers-contrast: more) {
+    background-image: none;
+    box-shadow: inset 0 -1px 0 var(--foreground);
+  }
+}
+
+@utility blur-in-view {
+  &[data-reveal="pending"] {
+    opacity: 0;
+  }
+
+  &[data-reveal="shown"] {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: blur-in 700ms var(--ease-out) both;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: fade-in 300ms var(--ease-out) both;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-top: 6rem;
+  }
+  /* An app shell: no pull-to-refresh and no rubber band behind it. */
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+  /* No double-tap zoom, so a tap clicks at once. */
+  a,
+  button,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+  /* A long press on a control must not select its label or open the link menu. */
+  button,
+  [role="button"],
+  [role="tab"],
+  [data-slot^="sidebar-menu"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+    /* The page runs under the notch, so keep content clear of it in landscape. */
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  }
+  ::selection {
+    background-color: color-mix(in srgb, var(--brand) 35%, transparent);
+  }
+}

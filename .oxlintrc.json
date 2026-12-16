@@ -1,0 +1,141 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react"],
+  "jsPlugins": ["./lint/saga-plugin.ts", "@shadcn/lint"],
+  "options": {
+    "typeAware": true
+  },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "off",
+    "perf": "warn"
+  },
+  "rules": {
+    "saga/no-comments": "error",
+    "saga/naming": "error",
+    "saga/top-level-return-type": "error",
+    "saga/readonly-properties": "error",
+    "saga/interface-over-intersection": "error",
+    "saga/no-slop-chars": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/consistent-type-assertions": [
+      "error",
+      {
+        "assertionStyle": "never"
+      }
+    ],
+    "typescript/no-non-null-assertion": "error",
+    "typescript/switch-exhaustiveness-check": [
+      "error",
+      {
+        "considerDefaultExhaustiveForUnions": false
+      }
+    ],
+    "typescript/no-unsafe-argument": "error",
+    "typescript/no-unsafe-assignment": "error",
+    "typescript/no-unsafe-call": "error",
+    "typescript/no-unsafe-member-access": "error",
+    "typescript/no-unsafe-return": "error",
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "import/no-default-export": "error",
+    "unicorn/filename-case": [
+      "error",
+      {
+        "case": "kebabCase"
+      }
+    ],
+    "no-await-in-loop": "off",
+    "no-console": "off",
+    "no-unused-vars": "error",
+    "eqeqeq": "error",
+    "shadcn/no-restyle": [
+      "error",
+      {
+        "allow": ["layout"]
+      }
+    ],
+    "shadcn/no-raw-colors": "error",
+    "shadcn/no-arbitrary-values": "error",
+    "shadcn/no-inline-styles": "error",
+    "shadcn/no-unknown-classes": "error",
+    "shadcn/require-static-classes": "error",
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "server-only"]
+      }
+    ],
+    "saga/test-location": "error"
+  },
+  "settings": {
+    "shadcn": {
+      "ui": "@workspace/ui/components",
+      "note": "See docs/design.md for the design rules."
+    }
+  },
+  "overrides": [
+    {
+      "files": ["packages/ui/src/**"],
+      "rules": {
+        "shadcn/no-restyle": "off",
+        "shadcn/no-raw-colors": "off",
+        "shadcn/no-arbitrary-values": "off",
+        "shadcn/no-inline-styles": "off",
+        "shadcn/no-unknown-classes": "off",
+        "shadcn/require-static-classes": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/**"],
+      "rules": {
+        "saga/top-level-return-type": "off",
+        "saga/readonly-properties": "off",
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/lib/**"],
+      "rules": {
+        "saga/interface-over-intersection": "off"
+      }
+    },
+    {
+      "files": ["packages/ui/src/components/chart.tsx"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-argument": "off",
+        "typescript/restrict-template-expressions": "off",
+        "eslint/no-shadow": "off"
+      }
+    },
+    {
+      "files": [
+        "lint/*.ts",
+        "**/next.config.ts",
+        "**/vitest.config.ts",
+        "apps/agent/agent/**/*.ts",
+        "apps/web/src/app/**/{page,layout,loading,error,not-found,icon,opengraph-image}.tsx",
+        "**/postcss.config.mjs"
+      ],
+      "rules": {
+        "import/no-default-export": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.next/**",
+    "**/.lake/**",
+    "**/.eve/**",
+    "**/.output/**",
+    "**/next-env.d.ts",
+    "node_modules/**",
+    ".agents/**",
+    ".claude/**"
+  ]
+}

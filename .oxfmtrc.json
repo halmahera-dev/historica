@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "tabWidth": 2,
+  "useTabs": false,
+  "printWidth": 100,
+  "sortTailwindcss": {
+    "stylesheet": "./packages/ui/src/styles/globals.css",
+    "functions": ["clsx", "cn", "cva"],
+    "preserveWhitespace": false
+  },
+  "ignorePatterns": [
+    "node_modules/**",
+    "bun.lock",
+    ".agents/**",
+    "skills-lock.json",
+    "packages/ui/src/styles/typeset.css",
+    "**/.next/**",
+    "**/.lake/**",
+    "**/next-env.d.ts"
+  ]
+}

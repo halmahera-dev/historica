@@ -1,0 +1,13 @@
+node_modules
+.DS_Store
+dist
+*.local
+.env*
+!.env.example
+.next
+next-env.d.ts
+.turbo
+.eve
+.output
+*.tsbuildinfo
+.audit

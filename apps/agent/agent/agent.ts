@@ -1,0 +1,23 @@
+import { openrouter } from "@openrouter/ai-sdk-provider";
+import { defineAgent } from "eve";
+import { defineDynamic } from "eve/models";
+import { anthropic } from "eve/models/anthropic";
+
+export default defineAgent({
+  model: defineDynamic(() => {
+    const customModel = process.env.SAGA_MODEL?.trim();
+    if (customModel) {
+      return { model: customModel, modelContextWindowTokens: 128_000 };
+    }
+    if (process.env.ANTHROPIC_API_KEY?.trim()) {
+      return { model: anthropic("claude-sonnet-4-5"), modelContextWindowTokens: 200_000 };
+    }
+    if (process.env.OPENROUTER_API_KEY?.trim()) {
+      return {
+        model: openrouter("deepseek/deepseek-v4.1-flash-1017"),
+        modelContextWindowTokens: 1_048_576,
+      };
+    }
+    return "deepseek/deepseek-v4.1-flash-1017";
+  }),
+});
