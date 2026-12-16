@@ -114,7 +114,7 @@ const palette = [
 const specimens = [
   {
     style: "Display",
-    spec: "Inter 520, 36 to 56px / 1.08",
+    spec: "Inter 620, 36 to 56px / 1.08",
     className: "type-display",
     copy: "What happened here?",
   },

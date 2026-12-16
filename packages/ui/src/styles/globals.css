@@ -134,8 +134,8 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --font-sans: var(--font-inter), "SF Pro Display", system-ui, sans-serif;
-  /* Tailed l. */
-  --font-sans--font-feature-settings: "cv05";
+  /* Tailed l, compact t, flat-top 3, open digits, square punctuation. */
+  --font-sans--font-feature-settings: "cv05", "cv13", "cv09", "ss01", "ss07";
   --text-xs--letter-spacing: -0.004em;
   --text-sm--letter-spacing: -0.01em;
   --text-base--letter-spacing: -0.014em;
@@ -497,9 +497,9 @@
 @utility type-display {
   font-family: var(--font-heading);
   font-size: clamp(2.25rem, 3.6vw + 1rem, 3.5rem);
-  font-weight: 520;
+  font-weight: 620;
   line-height: 1.08;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
 }
 
 @utility type-headline {

@@ -70,11 +70,11 @@ Use only these steps.
 
 ## Typography
 
-Inter for everything. There is no monospace face, and `code`, `kbd` and `pre` render in Inter too. Sizes follow the Tailwind / shadcn scale (`text-sm` is 14px, body defaults to 16px). Headlines and titles use 520, controls use 500.
+Inter for everything. There is no monospace face, and `code`, `kbd` and `pre` render in Inter too. Sizes follow the Tailwind / shadcn scale (`text-sm` is 14px, body defaults to 16px). The display style uses 620, headlines and titles use 520, controls use 500.
 
 | Style    | Weight | Size and line height | Tracking | Use                                  |
 | -------- | ------ | -------------------- | -------- | ------------------------------------ |
-| Display  | 520    | 36 to 56px, 1.08     | −0.04em  | Hero headline, one per screen        |
+| Display  | 620    | 36 to 56px, 1.08     | −0.045em | Hero headline, one per screen        |
 | Headline | 520    | 32 to 48px, 1.05     | −0.036em | Error page heading                   |
 | Title    | 520    | 20px, 1.3            | −0.024em | Card, dialog, and popover titles     |
 | Lead     | 400    | 18 to 22px, 1.4      | −0.02em  | The line under a display or headline |
@@ -88,7 +88,7 @@ Inter for everything. There is no monospace face, and `code`, `kbd` and `pre` re
 
 The root layout loads Inter with `next/font/local`, from the Latin subset in the `inter-ui` npm package (rsms's own build). Its optical size follows the font size. The Google Fonts build is not used, because it may leave out the character variants.
 
-`font-sans` sets one of Inter's OpenType features, `cv05` (tailed `l`). Capital `I`, punctuation and quotes keep Inter's defaults.
+`font-sans` sets five of Inter's OpenType features: `cv05` (tailed `l`), `cv13` (compact `t`), `cv09` (flat-top `3`), `ss01` (open digits) and `ss07` (square punctuation). Capital `I` keeps Inter's default.
 
 Never set a heading in uppercase.
 
