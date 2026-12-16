@@ -79,7 +79,7 @@ export function ColorPair({
   }, []);
 
   return (
-    <div className="flex min-w-0 flex-col overflow-hidden rounded-4xl border">
+    <div className="flex min-w-0 flex-col overflow-hidden rounded-4xl bg-card shadow-card">
       <div ref={ref} className={swatch}>
         <div className="flex h-24 items-end p-4">
           <span className="text-2xl font-medium">Aa</span>
@@ -87,8 +87,8 @@ export function ColorPair({
       </div>
       <div className="flex flex-col gap-1 border-t p-3">
         <span className="text-sm font-medium">{name}</span>
-        <span className="font-mono text-xs text-muted-foreground">{tokens}</span>
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+        <span className="text-xs text-muted-foreground">{tokens}</span>
+        <span className="text-xs text-muted-foreground tabular-nums">
           {ratio === null ? "Measuring" : `${ratio.toFixed(2)}:1 ${level(ratio)}`}
         </span>
       </div>

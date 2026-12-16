@@ -24,11 +24,11 @@ export function DesignSystem(): ReactNode {
   return (
     <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-8">
       <header className="flex flex-col gap-6 py-16">
-        <p className="type-label-mono text-muted-foreground">Themed from docs/design.md</p>
+        <p className="type-label text-muted-foreground">Themed from docs/design.md</p>
         <h1 className="type-display">The Saga design system</h1>
         <p className="max-w-xl type-lead text-muted-foreground">
-          Quiet surfaces, hairlines, pills, and one rose accent. Press Shift+D to see all of it in
-          the other theme.
+          Quiet surfaces, soft shadows, pills, and one rose accent. Press Shift+D to see all of it
+          in the other theme.
         </p>
         <nav aria-label="Sections" className="flex flex-wrap gap-x-5 gap-y-2">
           {sections.map((section) => (

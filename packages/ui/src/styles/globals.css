@@ -31,7 +31,7 @@
 .typeset-chat {
   --typeset-font-body: var(--font-inter);
   --typeset-font-heading: var(--font-inter);
-  --typeset-font-mono: var(--font-geist-mono);
+  --typeset-font-mono: var(--font-inter);
   --typeset-size: 14px;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;
@@ -43,7 +43,7 @@
 
 :root,
 .light {
-  --background: #f2f1ed;
+  --background: #fbf9ef;
   --edge-light: rgb(255 255 255 / 0.9);
   --edge-shade: rgb(38 37 30 / 0.06);
   --chart-1: var(--brand);
@@ -51,7 +51,7 @@
   --chart-3: #c98500;
   --chart-4: oklch(59.6% 0.145 163.225);
   --chart-5: #2a8fd0;
-  --card: #f7f7f4;
+  --card: #ffffff;
   --foreground: #26251e;
   --muted-foreground: #6b675d;
   --brand: oklch(64.5% 0.246 16.439);
@@ -61,8 +61,8 @@
   --composer-top: var(--card);
   --composer-bottom: color-mix(in srgb, var(--card) 97%, var(--foreground));
   --table-heading-fill: var(--surface-raised);
-  --shadow-ambient: rgb(38 37 30 / 0.1);
-  --shadow-outline: rgb(38 37 30 / 0.05);
+  --shadow-ambient: rgb(0 0 0 / 0.1);
+  --shadow-floating: rgb(0 0 0 / 0.16);
   --hair-alpha: 8%;
   --radius: 0.5rem;
 }
@@ -76,7 +76,7 @@
   --chart-3: #f2c94c;
   --chart-4: oklch(76.5% 0.177 163.223);
   --chart-5: #6cb8f0;
-  --card: #0f1011;
+  --card: #141517;
   --foreground: #f7f8f8;
   --muted-foreground: #8a8f98;
   --brand: oklch(64.5% 0.246 16.439);
@@ -86,8 +86,8 @@
   --composer-top: color-mix(in srgb, var(--card) 95%, var(--foreground));
   --composer-bottom: var(--card);
   --table-heading-fill: var(--card);
-  --shadow-ambient: color-mix(in srgb, var(--background) 60%, transparent);
-  --shadow-outline: color-mix(in srgb, var(--background) 40%, transparent);
+  --shadow-ambient: rgb(0 0 0 / 0.5);
+  --shadow-floating: rgb(0 0 0 / 0.65);
 }
 
 /* Tints mix from the literals above. Declared on .light and .dark too so a scoped band recomputes them. */
@@ -134,11 +134,17 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
   --font-sans: var(--font-inter), "SF Pro Display", system-ui, sans-serif;
-  /* Inter: tailed l, serifed I, square punctuation and quotes. These codes mean other things in Geist. */
-  --font-sans--font-feature-settings: "cv05", "cv08", "ss07", "ss08";
+  /* Tailed l. */
+  --font-sans--font-feature-settings: "cv05";
+  --text-xs--letter-spacing: -0.004em;
+  --text-sm--letter-spacing: -0.01em;
+  --text-base--letter-spacing: -0.014em;
+  --text-lg--letter-spacing: -0.018em;
+  --text-xl--letter-spacing: -0.022em;
   --font-heading: var(--font-sans);
-  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-  --font-mono--font-feature-settings: "ss01", "ss08";
+  /* No monospace face. Preflight reads this for code, kbd, samp and pre. */
+  --font-mono: var(--font-sans);
+  --font-mono--font-feature-settings: var(--font-sans--font-feature-settings);
   --container-typeset: 37em;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -163,15 +169,15 @@
   --color-brand-text: var(--brand-text);
   --color-surface-raised: var(--surface-raised);
   --color-faint-foreground: var(--faint-foreground);
-  --shadow-card: 0 0 0 1px var(--border);
+  --shadow-card: 0 4px 35px -10px var(--shadow-ambient);
   --shadow-inset: inset 0 0 0 1px var(--border);
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 6px;
   --radius-xl: 8px;
   --radius-2xl: 8px;
-  --radius-3xl: 12px;
-  --radius-4xl: 12px;
+  --radius-3xl: 16px;
+  --radius-4xl: 16px;
 }
 
 @theme {
@@ -183,10 +189,229 @@
   --shadow-2xs: 0 0 #0000;
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
-  --shadow-md: 0 2px 32px var(--shadow-ambient), 0 0 0 1px var(--shadow-outline);
+  --shadow-md: 0 8px 40px -8px var(--shadow-floating);
   --shadow-lg: var(--shadow-md);
   --shadow-xl: var(--shadow-md);
   --shadow-2xl: var(--shadow-md);
+}
+
+/* The example drawings on the new chat screen, and the hourglass while Saga thinks. Each drawing
+   ends where it rests, so leaving it mid-play never strands a part. */
+@custom-variant playing {
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-plays]:focus-visible) & {
+      @slot;
+    }
+    @media (hover: hover) {
+      :where([data-plays]:hover) & {
+        @slot;
+      }
+    }
+  }
+}
+
+@utility origin-self {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@utility origin-colossus {
+  transform-box: view-box;
+  transform-origin: 51px 64px;
+}
+
+@theme inline {
+  --animate-sail: sail 1600ms linear both;
+  --animate-draw: draw 1600ms linear both;
+  --animate-trace: trace 1200ms var(--ease-in-out) both;
+  --animate-trace-late: trace 900ms var(--ease-in-out) 450ms both;
+  --animate-scrub: scrub 1200ms var(--ease-in-out) both;
+  --animate-puff: puff 700ms var(--ease-out) calc(250ms + var(--stagger, 0) * 200ms) both;
+  --animate-grow: grow 1100ms var(--ease-in-out) both;
+  --animate-spot: spot 700ms var(--ease-out) 900ms both;
+  --animate-slide-right: slide-right 700ms var(--ease-out) calc(var(--stagger, 0) * 120ms) both;
+  --animate-slide-left: slide-left 700ms var(--ease-out) calc(var(--stagger, 0) * 120ms) both;
+  --animate-hourglass: hourglass 1600ms var(--ease-in-out) infinite;
+
+  /* Sampled at equal times along the route, so the ship stays on the tip of the line. */
+  @keyframes sail {
+    0% {
+      stroke-dashoffset: 1;
+    }
+    5% {
+      stroke-dashoffset: 1;
+    }
+    10% {
+      stroke-dashoffset: 0.996;
+    }
+    15% {
+      stroke-dashoffset: 0.987;
+    }
+    20% {
+      stroke-dashoffset: 0.968;
+    }
+    25% {
+      stroke-dashoffset: 0.938;
+    }
+    30% {
+      stroke-dashoffset: 0.892;
+    }
+    35% {
+      stroke-dashoffset: 0.829;
+    }
+    40% {
+      stroke-dashoffset: 0.744;
+    }
+    45% {
+      stroke-dashoffset: 0.635;
+    }
+    50% {
+      stroke-dashoffset: 0.5;
+    }
+    55% {
+      stroke-dashoffset: 0.364;
+    }
+    60% {
+      stroke-dashoffset: 0.256;
+    }
+    65% {
+      stroke-dashoffset: 0.171;
+    }
+    70% {
+      stroke-dashoffset: 0.108;
+    }
+    75% {
+      stroke-dashoffset: 0.062;
+    }
+    80% {
+      stroke-dashoffset: 0.032;
+    }
+    85% {
+      stroke-dashoffset: 0.013;
+    }
+    90% {
+      stroke-dashoffset: 0.004;
+    }
+    95% {
+      stroke-dashoffset: 0.001;
+    }
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes draw {
+    0% {
+      translate: -61.1px -12.9px;
+    }
+    5% {
+      translate: -61.1px -12.9px;
+    }
+    10% {
+      translate: -61.4px -12.6px;
+    }
+    15% {
+      translate: -62.1px -11.6px;
+    }
+    20% {
+      translate: -63.5px -9.8px;
+    }
+    25% {
+      translate: -65.5px -6.5px;
+    }
+    30% {
+      translate: -67.9px -1.5px;
+    }
+    35% {
+      translate: -70.2px 6.2px;
+    }
+    40% {
+      translate: -71px 16.7px;
+    }
+    45% {
+      translate: -65.9px 29px;
+    }
+    50% {
+      translate: -50px 33px;
+    }
+    55% {
+      translate: -33.7px 28.5px;
+    }
+    60% {
+      translate: -21.4px 22.7px;
+    }
+    65% {
+      translate: -12.6px 17.1px;
+    }
+    70% {
+      translate: -6.9px 11.5px;
+    }
+    75% {
+      translate: -3.6px 6.9px;
+    }
+    80% {
+      translate: -1.6px 3.6px;
+    }
+    85% {
+      translate: -0.6px 1.5px;
+    }
+    90% {
+      translate: -0.2px 0.4px;
+    }
+    95% {
+      translate: 0px 0px;
+    }
+    100% {
+      translate: 0px 0px;
+    }
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes scrub {
+    from {
+      translate: -67px 0;
+    }
+  }
+  @keyframes puff {
+    from {
+      opacity: 0;
+      scale: 0.2;
+    }
+  }
+  @keyframes grow {
+    from {
+      scale: 0.12;
+    }
+  }
+  @keyframes spot {
+    50% {
+      scale: 1.5;
+    }
+  }
+  @keyframes slide-right {
+    from {
+      opacity: 0;
+      translate: -18px 0;
+    }
+  }
+  @keyframes slide-left {
+    from {
+      opacity: 0;
+      translate: 18px 0;
+    }
+  }
+  @keyframes hourglass {
+    0%,
+    15% {
+      rotate: 0deg;
+    }
+    85%,
+    100% {
+      rotate: 180deg;
+    }
+  }
 }
 
 @utility glass {
@@ -274,7 +499,7 @@
   font-size: clamp(2.25rem, 3.6vw + 1rem, 3.5rem);
   font-weight: 520;
   line-height: 1.08;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
 }
 
 @utility type-headline {
@@ -282,7 +507,7 @@
   font-size: clamp(2rem, 3vw + 1rem, 3rem);
   font-weight: 520;
   line-height: 1.05;
-  letter-spacing: -0.028em;
+  letter-spacing: -0.036em;
 }
 
 @utility type-title {
@@ -290,14 +515,14 @@
   font-size: 1.25rem;
   font-weight: 520;
   line-height: 1.3;
-  letter-spacing: -0.014em;
+  letter-spacing: -0.024em;
 }
 
 @utility type-lead {
   font-size: clamp(1.125rem, 0.6vw + 1rem, 1.375rem);
   font-weight: 400;
   line-height: 1.4;
-  letter-spacing: -0.011em;
+  letter-spacing: -0.02em;
 }
 
 @utility type-caption {
@@ -424,6 +649,20 @@
     box-shadow var(--default-transition-duration) var(--ease-out);
 }
 
+@keyframes wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* A drawing that draws itself once, left to right. Stagger with --stagger. */
+@utility wipe-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wipe-in 600ms var(--ease-out) both;
+    animation-delay: calc(200ms + var(--stagger, 0) * 70ms);
+  }
+}
+
 @keyframes rise-in {
   from {
     opacity: 0;
@@ -470,8 +709,8 @@
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      background-color: var(--accent);
-      box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 48%, transparent);
+      @apply shadow-md;
+      background-color: color-mix(in srgb, var(--card) 96%, var(--foreground));
     }
   }
 }
@@ -564,8 +803,7 @@
   );
 }
 
-@utility type-label-mono {
-  @apply font-mono;
+@utility type-label {
   font-size: 11px;
   font-weight: 400;
   line-height: 1.4;
@@ -637,6 +875,7 @@
   }
   body {
     @apply bg-background font-sans text-foreground;
+    letter-spacing: -0.014em;
     /* The page runs under the notch, so keep content clear of it in landscape. */
     padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
   }

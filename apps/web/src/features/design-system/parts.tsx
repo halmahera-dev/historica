@@ -50,7 +50,9 @@ export function Block({
 
 export function Frame({ children }: { readonly children: ReactNode }): ReactNode {
   return (
-    <div className="flex min-w-0 flex-col items-start gap-6 rounded-4xl border p-6">{children}</div>
+    <div className="flex min-w-0 flex-col items-start gap-6 rounded-4xl bg-card p-6 shadow-card">
+      {children}
+    </div>
   );
 }
 

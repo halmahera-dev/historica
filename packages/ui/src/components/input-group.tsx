@@ -17,9 +17,9 @@ const inputGroupVariants = cva(
         default:
           "bg-input/50 has-[[data-input-group-control]:focus-visible]:border-ring has-[[data-input-group-control]:focus-visible]:ring-3 has-[[data-input-group-control]:focus-visible]:ring-ring/40 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20",
         plain:
-          "composer-fill inset-ring-1 inset-ring-foreground/10 has-[[data-input-group-control]:focus-visible]:inset-ring-ring/60 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20",
+          "composer-fill shadow-card has-[[data-input-group-control]:focus-visible]:inset-ring-1 has-[[data-input-group-control]:focus-visible]:inset-ring-ring/60 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20",
         frost:
-          "border-0 glass-frost shadow-lg inset-ring-1 inset-ring-foreground/10 has-[[data-input-group-control]:focus-visible]:inset-ring-ring/60 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20 dark:shadow-none",
+          "border-0 glass-frost shadow-lg has-[[data-input-group-control]:focus-visible]:inset-ring-1 has-[[data-input-group-control]:focus-visible]:inset-ring-ring/60 has-[[data-slot][aria-invalid=true]]:border-destructive has-[[data-slot][aria-invalid=true]]:ring-3 has-[[data-slot][aria-invalid=true]]:ring-destructive/20",
       },
     },
     defaultVariants: {

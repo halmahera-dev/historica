@@ -10,7 +10,7 @@ export const cn = createCn({
         "type-title",
         "type-lead",
         "type-caption",
-        "type-label-mono",
+        "type-label",
       ],
     },
     conflictingClassGroups: {

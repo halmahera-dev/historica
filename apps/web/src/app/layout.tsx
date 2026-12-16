@@ -3,14 +3,13 @@ import "@workspace/ui/globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { GeistMono } from "geist/font/mono";
 import localFont from "next/font/local";
 
 import { AppShell } from "@/components/app-shell";
 import { ThemeProvider, themeColors } from "@/components/theme";
 
 const inter = localFont({
-  src: "./fonts/inter-latin.woff2",
+  src: "../../node_modules/inter-ui/variable-latin/InterVariable-subset.woff2",
   variable: "--font-inter",
   weight: "400 700",
 });
@@ -28,7 +27,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { readonly children: ReactNode }): ReactNode {
   return (
-    <html lang="en" className={`${inter.variable} ${GeistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <ThemeProvider>
           <AppShell>{children}</AppShell>

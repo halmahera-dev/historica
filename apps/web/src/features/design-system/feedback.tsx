@@ -2,6 +2,8 @@
 
 import type { ReactNode } from "react";
 
+import { ChatRail } from "@/features/chat/chat-rail";
+import { MapPreview } from "@/features/chat/previews";
 import { Block, Frame, Row, Section } from "@/features/design-system/parts";
 
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
@@ -117,7 +119,7 @@ export function Feedback(): ReactNode {
       <Section
         id="overlays"
         title="Overlays"
-        note="Floating layers are the only surfaces that cast a shadow."
+        note="Floating layers cast a deeper shadow so they read above cards."
       >
         <Block
           name="Dialog, Sheet, Tooltip"
@@ -156,6 +158,26 @@ export function Feedback(): ReactNode {
                 <TooltipContent>Dates use the Julian calendar</TooltipContent>
               </Tooltip>
             </Row>
+          </Frame>
+        </Block>
+
+        <Block
+          name="Rail and Popover"
+          use="The floating navigation. History opens a popover beside it."
+        >
+          <Frame>
+            <ChatRail
+              chats={[
+                {
+                  id: "magellan",
+                  href: "#overlays",
+                  title: "Magellan",
+                  question: "Which way did Magellan go?",
+                  thumbnail: <MapPreview />,
+                },
+              ]}
+              onNewChat={() => {}}
+            />
           </Frame>
         </Block>
 
@@ -206,7 +228,7 @@ export function Feedback(): ReactNode {
         note="Your turn is a raised bubble. Saga answers on the page, with no card around it."
       >
         <Block name="Message, Bubble, MessageScroller" use="A short thread.">
-          <div className="h-80 rounded-4xl border">
+          <div className="h-80 rounded-4xl bg-card shadow-card">
             <MessageScrollerProvider>
               <MessageScroller>
                 <MessageScrollerViewport>

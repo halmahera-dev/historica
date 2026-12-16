@@ -363,7 +363,7 @@ function GridCell({
       {debug && debugLabel ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute top-1.5 right-1.5 z-30 rounded-sm bg-background/90 px-1 font-mono text-[10px] leading-tight text-brand-text ring-1 ring-brand/30"
+          className="pointer-events-none absolute top-1.5 right-1.5 z-30 rounded-sm bg-background/90 px-1 text-[10px] leading-tight text-brand-text ring-1 ring-brand/30"
         >
           {debugLabel}
         </span>

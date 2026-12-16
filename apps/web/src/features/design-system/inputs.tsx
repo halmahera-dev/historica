@@ -10,6 +10,7 @@ import { Block, Frame, Row, Section } from "@/features/design-system/parts";
 import { StateMatrix } from "@/features/design-system/state-matrix";
 
 import { Button } from "@workspace/ui/components/button";
+import { Composer } from "@workspace/ui/components/composer";
 import {
   Field,
   FieldDescription,
@@ -101,6 +102,28 @@ function Search(): ReactNode {
   );
 }
 
+function ComposerExample(): ReactNode {
+  const [value, setValue] = useState("");
+  const [files, setFiles] = useState<readonly File[]>([]);
+
+  return (
+    <div className="w-full max-w-md">
+      <Composer
+        label="Example message"
+        placeholder="Ask about an event"
+        value={value}
+        onValueChange={setValue}
+        files={files}
+        onFilesChange={setFiles}
+        onSubmit={() => {
+          setValue("");
+          setFiles([]);
+        }}
+      />
+    </div>
+  );
+}
+
 export function Inputs(): ReactNode {
   return (
     <Section
@@ -182,6 +205,12 @@ export function Inputs(): ReactNode {
               <InputGroupInput aria-label="Frost group" placeholder="Ask a follow-up" />
             </InputGroup>
           </div>
+        </Frame>
+      </Block>
+
+      <Block name="Composer" use="The chat input. Enter sends, Shift+Enter adds a line.">
+        <Frame>
+          <ComposerExample />
         </Frame>
       </Block>
 

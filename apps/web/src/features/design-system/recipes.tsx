@@ -18,12 +18,12 @@ function Pair({
     <div className="flex flex-col gap-3">
       <p className="text-sm">{rule}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="flex min-h-28 flex-col justify-between gap-4 rounded-4xl border p-4">
-          <p className="type-label-mono text-muted-foreground">Do</p>
+        <div className="flex min-h-28 flex-col justify-between gap-4 rounded-4xl bg-card p-4 shadow-card">
+          <p className="type-label text-muted-foreground">Do</p>
           <div className="flex flex-wrap items-center gap-2">{good}</div>
         </div>
-        <div className="flex min-h-28 flex-col justify-between gap-4 rounded-4xl border p-4">
-          <p className="type-label-mono text-destructive">{"Don't"}</p>
+        <div className="flex min-h-28 flex-col justify-between gap-4 rounded-4xl bg-card p-4 shadow-card">
+          <p className="type-label text-destructive">{"Don't"}</p>
           <div className="flex flex-wrap items-center gap-2">{bad}</div>
         </div>
       </div>

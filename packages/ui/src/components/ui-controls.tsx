@@ -139,7 +139,7 @@ function SdkPopoverContent({
     <PopoverContent
       sideOffset={sideOffset}
       className={cn(
-        "z-50 w-80 rounded-3xl border glass p-4 text-sm text-popover-foreground shadow-lg outline-none",
+        "z-50 w-80 rounded-3xl glass p-4 text-sm text-popover-foreground shadow-lg outline-none",
         popupMotion,
         className,
       )}
@@ -195,7 +195,7 @@ function SdkMenuContent({
     <MenuContent
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-44 rounded-2xl border glass p-1.5 text-sm text-popover-foreground shadow-lg outline-none",
+        "z-50 min-w-44 rounded-2xl glass p-1.5 text-sm text-popover-foreground shadow-lg outline-none",
         popupMotion,
         className,
       )}
@@ -246,7 +246,7 @@ function SdkTooltipContent({
     <TooltipContent
       sideOffset={sideOffset}
       className={cn(
-        "z-50 max-w-64 rounded-xl border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg outline-none data-instant:transition-none",
+        "z-50 max-w-64 rounded-xl bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg outline-none data-instant:transition-none",
         popupMotion,
         className,
       )}

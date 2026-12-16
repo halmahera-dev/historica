@@ -13,6 +13,8 @@ import {
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
+import { TimeTravel } from "@/features/chat/time-travel";
+import type { Trip } from "@/features/chat/time-travel";
 import { ColorPair } from "@/features/design-system/color-pair";
 import { Block, Frame, Row, Section } from "@/features/design-system/parts";
 
@@ -140,7 +142,12 @@ const specimens = [
     className: "text-base",
     copy: "Ottoman forces under Mehmed II took the city on 29 May 1453.",
   },
-  { style: "UI", spec: "Inter 500, 14px", className: "text-sm font-medium", copy: "Recent events" },
+  {
+    style: "UI",
+    spec: "Inter 500, 14px",
+    className: "text-sm font-medium",
+    copy: "Recent events",
+  },
   {
     style: "Caption",
     spec: "Inter 400, 14px / 1.5",
@@ -149,15 +156,15 @@ const specimens = [
   },
   { style: "Small", spec: "Inter 400, 12px", className: "text-xs", copy: "View the source" },
   {
-    style: "Mono label",
-    spec: "Mono 400, 11px, uppercase, +0.04em",
-    className: "type-label-mono",
+    style: "Label",
+    spec: "Inter 400, 11px, uppercase, +0.04em",
+    className: "type-label",
     copy: "Verified",
   },
   {
-    style: "Mono data",
-    spec: "Mono 400, 12px",
-    className: "font-mono text-xs",
+    style: "Data",
+    spec: "Inter 400, 12px, tabular figures",
+    className: "text-xs tabular-nums",
     copy: "Book 7.33  53 days  1453-05-29",
   },
 ];
@@ -167,31 +174,31 @@ const radii = [
     step: "Chip",
     value: "4px",
     use: "Request pills, key hints",
-    className: "h-16 rounded-sm border bg-card",
+    className: "h-16 rounded-sm bg-surface-raised",
   },
   {
     step: "Row",
     value: "6px",
     use: "Menu and list rows",
-    className: "h-16 rounded-md border bg-card",
+    className: "h-16 rounded-md bg-surface-raised",
   },
   {
     step: "Inner",
     value: "8px",
     use: "Icon tiles, nested blocks",
-    className: "h-16 rounded-xl border bg-card",
+    className: "h-16 rounded-xl bg-surface-raised",
   },
   {
     step: "Panel",
-    value: "12px",
-    use: "Cards, dialogs, popovers",
-    className: "h-16 rounded-4xl border bg-card",
+    value: "16px",
+    use: "Cards, dialogs, panels",
+    className: "h-16 rounded-4xl bg-surface-raised",
   },
   {
     step: "Pill",
     value: "full",
     use: "Buttons, badges, inputs",
-    className: "h-16 rounded-full border bg-card",
+    className: "h-16 rounded-full bg-surface-raised",
   },
 ];
 
@@ -199,7 +206,7 @@ const elevations = [
   { name: "Page", use: "background", className: "rounded-4xl bg-background" },
   {
     name: "Panel",
-    use: "card, hairline, surface-lit",
+    use: "card, surface-lit, shadow-card",
     className: "rounded-4xl bg-card surface-lit shadow-card",
   },
   {
@@ -208,16 +215,25 @@ const elevations = [
     className: "rounded-4xl bg-surface-raised shadow-inset",
   },
   { name: "Floating", use: "card, shadow-md", className: "rounded-4xl bg-card shadow-md" },
-  { name: "Glass", use: "page at 82%, 20px blur", className: "rounded-4xl glass border" },
+  { name: "Glass", use: "page at 82%, 20px blur", className: "rounded-4xl glass shadow-card" },
 ];
 
 const icons = [Cursor02Icon, Search01Icon, FilterIcon, Cancel01Icon, Sun03Icon, Moon02Icon];
+
+function TimeTravelDemo(): ReactNode {
+  const [trip, setTrip] = useState<Trip>({ status: "traveling", year: 1519 });
+
+  return <TimeTravel trip={trip} onArrive={() => setTrip({ ...trip, status: "arrived" })} />;
+}
 
 function Motion(): ReactNode {
   const [run, setRun] = useState(0);
 
   return (
-    <Block name="Motion" use="Hover changes color in 160ms. Press scales to 0.97.">
+    <Block
+      name="Motion"
+      use="Hover changes color in 160ms, and cards deepen their shadow. Press scales to 0.97."
+    >
       <Frame>
         <div key={run} className="grid w-full gap-3 sm:grid-cols-2">
           <div className="blur-in rounded-4xl bg-card surface-lit p-4 shadow-card">
@@ -231,6 +247,13 @@ function Motion(): ReactNode {
             <p className="text-xs text-muted-foreground">
               240ms. Chat messages and compact controls.
             </p>
+          </div>
+          <div className="rounded-4xl bg-card surface-lit p-4 shadow-card sm:col-span-2">
+            <p className="text-sm font-medium">Time travel</p>
+            <p className="text-xs text-muted-foreground">
+              2.4s. The wait for an answer. The hourglass turns over and the year rolls back.
+            </p>
+            <TimeTravelDemo />
           </div>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setRun(run + 1)}>
@@ -263,7 +286,7 @@ export function Foundations(): ReactNode {
         <Frame>
           {palette.map((group) => (
             <div key={group.group} className="flex flex-col gap-3">
-              <p className="type-label-mono text-muted-foreground">{group.group}</p>
+              <p className="type-label text-muted-foreground">{group.group}</p>
               <div className="flex flex-wrap gap-4">
                 {group.swatches.map((swatch) => (
                   <div key={swatch.token} className="flex w-24 flex-col gap-2">
@@ -272,7 +295,7 @@ export function Foundations(): ReactNode {
                         <div className="h-12" />
                       </div>
                     </div>
-                    <span className="font-mono text-xs text-muted-foreground">{swatch.token}</span>
+                    <span className="text-xs text-muted-foreground">{swatch.token}</span>
                   </div>
                 ))}
               </div>
@@ -281,13 +304,13 @@ export function Foundations(): ReactNode {
         </Frame>
       </Block>
 
-      <Block name="Typography" use="Inter for the interface and headlines, Geist Mono for data.">
-        <div className="flex flex-col divide-y rounded-4xl border">
+      <Block name="Typography" use="Inter for everything.">
+        <div className="flex flex-col divide-y rounded-4xl bg-card shadow-card">
           {specimens.map((row) => (
             <div key={row.style} className="grid items-baseline gap-2 p-4 md:grid-cols-3">
               <div className="flex flex-col gap-1">
                 <span className="text-sm font-medium">{row.style}</span>
-                <span className="font-mono text-xs text-muted-foreground">{row.spec}</span>
+                <span className="text-xs text-muted-foreground">{row.spec}</span>
               </div>
               <p className="min-w-0 truncate md:col-span-2">
                 <span className={row.className}>{row.copy}</span>
@@ -308,7 +331,7 @@ export function Foundations(): ReactNode {
                 <div className={radius.className} />
                 <p className="text-sm font-medium">
                   {radius.step}{" "}
-                  <span className="font-mono text-xs text-muted-foreground">{radius.value}</span>
+                  <span className="text-xs text-muted-foreground">{radius.value}</span>
                 </p>
                 <p className="text-xs text-muted-foreground">{radius.use}</p>
               </div>
@@ -317,14 +340,17 @@ export function Foundations(): ReactNode {
         </Frame>
       </Block>
 
-      <Block name="Elevation" use="Flat panels get a hairline. Only floating layers cast a shadow.">
+      <Block
+        name="Elevation"
+        use="Surfaces separate by fill and a soft shadow. Floating layers cast a deeper one."
+      >
         <Frame>
           <div className="grid w-full gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {elevations.map((elevation) => (
               <div key={elevation.name} className={elevation.className}>
                 <div className="flex h-24 flex-col justify-end gap-1 rounded-4xl p-4">
                   <p className="text-sm font-medium">{elevation.name}</p>
-                  <p className="font-mono text-xs text-muted-foreground">{elevation.use}</p>
+                  <p className="text-xs text-muted-foreground">{elevation.use}</p>
                 </div>
               </div>
             ))}

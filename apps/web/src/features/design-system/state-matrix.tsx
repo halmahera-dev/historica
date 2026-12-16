@@ -35,7 +35,7 @@ export function StateMatrix<TRow extends string>({
               <th
                 key={state}
                 scope="col"
-                className="text-left font-mono text-xs font-normal text-muted-foreground"
+                className="text-left text-xs font-normal text-muted-foreground"
               >
                 {state}
               </th>
@@ -45,10 +45,7 @@ export function StateMatrix<TRow extends string>({
         <tbody>
           {rows.map((row) => (
             <tr key={row}>
-              <th
-                scope="row"
-                className="pr-2 text-left font-mono text-xs font-normal text-muted-foreground"
-              >
+              <th scope="row" className="pr-2 text-left text-xs font-normal text-muted-foreground">
                 {row}
               </th>
               {states.map((state) => (

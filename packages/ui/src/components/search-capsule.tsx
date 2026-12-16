@@ -127,7 +127,7 @@ function SearchCapsule({
       <InputGroupAddon align="inline-end" className="gap-2 py-0 pr-1">
         <kbd
           data-slot="kbd"
-          className="font-mono text-xs max-sm:hidden pointer-coarse:hidden"
+          className="text-xs max-sm:hidden pointer-coarse:hidden"
           aria-hidden="true"
         >
           /
@@ -152,7 +152,7 @@ function SearchCapsule({
             </div>
             {facets.map((facet) => (
               <fieldset key={facet.id} className="mt-3">
-                <legend className="type-label-mono text-muted-foreground">{facet.label}</legend>
+                <legend className="type-label text-muted-foreground">{facet.label}</legend>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {facet.options.map((option) => {
                     const on = selected[facet.id]?.includes(option.value) ?? false;
@@ -168,10 +168,7 @@ function SearchCapsule({
                       >
                         <span className="truncate">{option.label}</span>
                         <span
-                          className={cn(
-                            "font-mono text-[11px] tabular-nums",
-                            !on && "text-muted-foreground",
-                          )}
+                          className={cn("text-[11px] tabular-nums", !on && "text-muted-foreground")}
                         >
                           {option.count}
                         </span>

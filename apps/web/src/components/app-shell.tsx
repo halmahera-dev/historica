@@ -2,77 +2,28 @@
 
 import type { ReactNode } from "react";
 
-import { Home01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 import { ThemeToggle } from "@/components/theme";
+import { ChatRail } from "@/features/chat/chat-rail";
 
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-  SidebarRail,
-  SidebarTrigger,
-} from "@workspace/ui/components/sidebar";
-
-/** Linear-inspired app frame with a sidebar and a minimal page header. */
+/** The app frame: a floating chat rail on the left, and the page. */
 export function AppShell({ children }: { readonly children: ReactNode }): ReactNode {
-  const pathname = usePathname();
+  const [session, setSession] = useState(0);
 
   return (
-    <SidebarProvider>
-      <Sidebar variant="inset">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton render={<Link href="/" />}>
-                <img src="/saga.svg" alt="" width={20} height={20} className="rounded-md" />
-                <span className="font-medium text-foreground">Saga</span>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarHeader>
-
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                <SidebarMenuItem>
-                  <SidebarMenuButton render={<Link href="/" />} isActive={pathname === "/"}>
-                    <HugeiconsIcon icon={Home01Icon} strokeWidth={1.8} />
-                    <span>Home</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-
-        <SidebarFooter>
-          <div className="flex items-center justify-between px-1">
-            <ThemeToggle />
-          </div>
-        </SidebarFooter>
-
-        <SidebarRail />
-      </Sidebar>
-
-      <SidebarInset>
-        <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
-          <SidebarTrigger />
-        </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
-      </SidebarInset>
-    </SidebarProvider>
+    <div className="flex min-h-dvh flex-col pt-20 md:px-20 md:pt-0">
+      <ChatRail
+        className="fixed top-3 left-3 z-10 md:top-1/2 md:left-4 md:-translate-y-1/2"
+        chats={[]}
+        onNewChat={() => setSession((current) => current + 1)}
+      />
+      <div className="fixed top-3 right-3 z-10">
+        <ThemeToggle />
+      </div>
+      <div key={session} className="flex flex-1 flex-col">
+        {children}
+      </div>
+    </div>
   );
 }

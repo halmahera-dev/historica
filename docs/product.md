@@ -1,8 +1,16 @@
 # Product
 
-The goal is to take part in the [Burn The Chat](https://burnthechat.com) hackathon with an app built around history.
+Saga makes historical questions fun to ask by visualizing the answers. It is our entry for the [Burn The Chat](https://burnthechat.com) hackathon.
 
-What Saga does, who it is for, and its screens are not decided yet. Write them here as they are decided.
+Who it is for is not decided yet. Write it here once it is, and add each screen as it is decided.
+
+## Screens
+
+There is no sidebar. A floating rail holds two buttons: one starts a new chat and clears the draft, the other opens the list of past chats. Chats are not saved yet, so the list is empty. The theme toggle sits at the top right.
+
+### New chat, at `/`
+
+A welcome line, a subtitle, the composer, and four example questions. Each example shows a drawing of the kind of answer it gets: a map, a timeline, a size comparison, or overlapping lifespans. Choosing an example fills the composer and focuses it without sending. The composer takes text and files. Hovering or focusing an example plays its drawing. Sending replaces the examples with the time travel wait: the hourglass turns over while the year rolls back, and lands on the answer's year when it is known. Only the four examples have a year so far. Nothing is connected to the agent yet, so the wait ends in a note that Saga can't answer yet. The draft is kept, and editing it brings the examples back.
 
 ## Hackathon constraints
 

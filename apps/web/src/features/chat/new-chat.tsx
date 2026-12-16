@@ -1,0 +1,45 @@
+import type { ReactNode } from "react";
+
+import {
+  LifespansPreview,
+  MapPreview,
+  ScalePreview,
+  TimelinePreview,
+} from "@/features/chat/previews";
+import { Starter } from "@/features/chat/starter";
+import type { Example } from "@/features/chat/starter";
+
+const examples: readonly Example[] = [
+  { kind: "Map", prompt: "Which way did Magellan go?", year: 1519, preview: <MapPreview /> },
+  {
+    kind: "Timeline",
+    prompt: "How fast did Pompeii disappear?",
+    year: 79,
+    preview: <TimelinePreview />,
+  },
+  {
+    kind: "To scale",
+    prompt: "How tiny am I next to the Colossus?",
+    year: -280,
+    preview: <ScalePreview />,
+  },
+  {
+    kind: "Lifespans",
+    prompt: "Who could Cleopatra have met?",
+    year: -48,
+    preview: <LifespansPreview />,
+  },
+];
+
+/** The empty state of a chat: a welcome, the composer, and questions with a look at their answers. */
+export function NewChat(): ReactNode {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 py-16">
+      <h1 className="blur-in type-display text-balance stagger-0">What do you wish you'd seen?</h1>
+      <p className="mt-4 blur-in type-lead text-pretty text-muted-foreground stagger-1">
+        Ask me anything about history. I'll show you the answer on a map, on a timeline or to scale.
+      </p>
+      <Starter examples={examples} />
+    </main>
+  );
+}

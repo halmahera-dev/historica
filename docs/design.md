@@ -6,11 +6,11 @@ The system pairs quiet neutral surfaces with a solid rose brand color (`oklch(64
 
 ## Character
 
-- Near-black in dark, warm cream paper in light, and an 8% hairline between surfaces. Color carries meaning, not decoration.
+- Near-black in dark, warm cream (`#fbf9ef`) in light, with surfaces separated by fill and a soft diffuse shadow, and 1px dividers inside cards. Color carries meaning, not decoration.
 - One rose accent marks state, focus, and the hero action as a solid pill, with no gradients.
-- Every one-line control is a pill. Cards, dialogs, and panels have 12px corners.
-- A panel sits one step above the page, with a hairline and a faint light across its top half. Only floating layers cast a shadow.
-- Hover changes color only. Nothing lifts or bounces. Controls shrink to 0.97 on press.
+- Every one-line control is a pill. Cards, dialogs, and panels have 16px corners (popovers 24px, composer 26px).
+- A panel sits one step above the page with a fill step, `surface-lit` across its top half, and a soft diffuse shadow (`shadow-card`). Floating layers cast a deeper shadow (`shadow-md`).
+- Hover changes color, and an interactive card also deepens its shadow. Nothing moves or bounces. Controls shrink to 0.97 on press.
 
 Dark is the source scheme, and the app opens in dark.
 
@@ -26,8 +26,8 @@ Every component in `packages/ui/src/components` is built on `@ui-sdk/react`. Do 
 
 | Token                | Light                        | Dark                         | Use                     |
 | -------------------- | ---------------------------- | ---------------------------- | ----------------------- |
-| `--background`       | `#f2f1ed`                    | `#08090a`                    | Page                    |
-| `--card`             | `#f7f7f4`                    | `#0f1011`                    | Panel, popover, sidebar |
+| `--background`       | `#fbf9ef`                    | `#08090a`                    | Page                    |
+| `--card`             | `#ffffff`                    | `#141517`                    | Panel, popover, sidebar |
 | `--foreground`       | `#26251e`                    | `#f7f8f8`                    | Ink                     |
 | `--muted-foreground` | `#6b675d`                    | `#8a8f98`                    | Meta and help text      |
 | `--brand`            | `oklch(64.5% 0.246 16.439)`  | same                         | Rose brand accent       |
@@ -70,25 +70,25 @@ Use only these steps.
 
 ## Typography
 
-Inter for UI, body text, and headlines, and Geist Mono for IDs, dates, and column labels. Sizes follow the Tailwind / shadcn scale (`text-sm` is 14px, body defaults to 16px). Headlines and titles use 520, controls use 500.
+Inter for everything. There is no monospace face, and `code`, `kbd` and `pre` render in Inter too. Sizes follow the Tailwind / shadcn scale (`text-sm` is 14px, body defaults to 16px). Headlines and titles use 520, controls use 500.
 
-| Style      | Family | Weight | Size and line height | Tracking | Use                                  |
-| ---------- | ------ | ------ | -------------------- | -------- | ------------------------------------ |
-| Display    | Inter  | 520    | 36 to 56px, 1.08     | −0.03em  | Hero headline, one per screen        |
-| Headline   | Inter  | 520    | 32 to 48px, 1.05     | −0.028em | Error page heading                   |
-| Title      | Inter  | 520    | 20px, 1.3            | −0.014em | Card, dialog, and popover titles     |
-| Lead       | Inter  | 400    | 18 to 22px, 1.4      | −0.011em | The line under a display or headline |
-| Body       | Inter  | 400    | 16px (`text-base`)   | 0        | Default page text                    |
-| UI / Sm    | Inter  | 500    | 14px (`text-sm`)     | 0        | Buttons, tabs, sidebar rows          |
-| Caption    | Inter  | 400    | 14px, 1.5            | 0        | Field help text and panel notes      |
-| Small      | Inter  | 400    | 12px (`text-xs`)     | 0        | Summaries, quotes, source links      |
-| Badge      | Inter  | 500    | 12px (`text-xs`)     | 0        | Badges                               |
-| Mono label | Mono   | 400    | 11px, uppercase      | +0.04em  | Status label, filter group labels    |
-| Mono data  | Mono   | 400    | 12px                 | 0        | Dates, citations, chart values, code |
+| Style    | Weight | Size and line height | Tracking | Use                                  |
+| -------- | ------ | -------------------- | -------- | ------------------------------------ |
+| Display  | 520    | 36 to 56px, 1.08     | −0.04em  | Hero headline, one per screen        |
+| Headline | 520    | 32 to 48px, 1.05     | −0.036em | Error page heading                   |
+| Title    | 520    | 20px, 1.3            | −0.024em | Card, dialog, and popover titles     |
+| Lead     | 400    | 18 to 22px, 1.4      | −0.02em  | The line under a display or headline |
+| Body     | 400    | 16px (`text-base`)   | −0.014em | Default page text                    |
+| UI / Sm  | 500    | 14px (`text-sm`)     | −0.01em  | Buttons, tabs, sidebar rows          |
+| Caption  | 400    | 14px, 1.5            | −0.01em  | Field help text and panel notes      |
+| Small    | 400    | 12px (`text-xs`)     | −0.004em | Summaries, quotes, source links      |
+| Badge    | 500    | 12px (`text-xs`)     | −0.004em | Badges                               |
+| Label    | 400    | 11px, uppercase      | +0.04em  | Status label, filter group labels    |
+| Data     | 400    | 12px, `tabular-nums` | 0        | Dates, citations, chart values       |
 
-The root layout loads both families. Inter is a Latin subset in `apps/web/src/app/fonts`, loaded with `next/font/local`, and its optical size follows the font size. Geist Mono comes from the `geist` npm package.
+The root layout loads Inter with `next/font/local`, from the Latin subset in the `inter-ui` npm package (rsms's own build). Its optical size follows the font size. The Google Fonts build is not used, because it may leave out the character variants.
 
-The `font-sans` and `font-mono` utilities also set the OpenType features, because one code means different things in each family. Inter uses `cv05` (tailed `l`), `cv08` (serifed `I`), `ss07` (square punctuation), and `ss08` (square quotes). Geist uses `ss01` and `ss08`. Set a family with its utility, not with `font-family` alone.
+`font-sans` sets one of Inter's OpenType features, `cv05` (tailed `l`). Capital `I`, punctuation and quotes keep Inter's defaults.
 
 Never set a heading in uppercase.
 
@@ -103,25 +103,28 @@ Never set a heading in uppercase.
 | Chip  | 4px    | Request pills, keyboard hints          |
 | Row   | 6px    | Menu rows, list rows                   |
 | Inner | 8px    | Icon tiles, nested blocks              |
-| Panel | 12px   | Cards, dialogs, popovers, panels       |
+| Panel | 16px   | Cards, dialogs, panels                 |
 | Pill  | full   | Buttons, badges, inputs, selects, tabs |
 
 An inner corner is the outer corner minus the padding between them.
 
 ## Elevation
 
-| Surface  | Look                                                 |
-| -------- | ---------------------------------------------------- |
-| Page     | `--background`                                       |
-| Panel    | `--card`, hairline, and `surface-lit` across the top |
-| Raised   | `--surface-raised` with an inset hairline            |
-| Floating | `--card` with `shadow-md`, which is `0 2px 32px`     |
-| Glass    | `glass`, the page at 82% with a 20px blur            |
+| Surface  | Look                                                            |
+| -------- | --------------------------------------------------------------- |
+| Page     | `--background`                                                  |
+| Panel    | `--card`, `surface-lit`, and `shadow-card` (`0 4px 35px -10px`) |
+| Raised   | `--surface-raised` with an inset hairline                       |
+| Floating | `--card` with `shadow-md` (`0 8px 40px -8px`)                   |
+| Glass    | `glass`, the page at 82% with a 20px blur                       |
 
 ## Motion
 
-- Hover: color only, 160ms.
+- Hover: color only at 160ms. An interactive card changes color and shadow at 150ms.
 - Enter: `blur-in` (700ms with an 8px blur and 8px rise, staggered by 70ms via `stagger-0..4`) on hero and spread entries, plus `rise-in` (240ms) for compact controls.
+- Drawings: `wipe-in` reveals an illustration left to right once (600ms after a 200ms delay, staggered by 70ms). It holds still under reduced motion.
+- Example drawings: each starter card's drawing plays once on hover or keyboard focus (`animate-sail`, `animate-scrub`, `animate-grow`, `animate-slide` and their helpers). At rest the drawing is complete, and under reduced motion it stays that way.
+- Time travel: while Saga works on an answer, `TimeTravel` turns the hourglass over and rolls the year back to the answer's year in 2.4s. It never shows a year it was not given. Under reduced motion it skips to the end.
 - Press: scale to 0.97 (`pressable`).
 - Every animation has a `prefers-reduced-motion` fallback that fades or holds still.
 
@@ -149,13 +152,23 @@ A 20px pill in 12px type. `brand` is a rose tint with a 24% inset ring, for good
 
 Inputs and selects are filled pills with no border, ink at 6%. Focus shows the rose ring. Invalid shows a red border and a red ring at 20%. A textarea has 8px corners.
 
+### Composer
+
+`Composer` in `packages/ui/src/components/composer.tsx` is the chat input. It opens one line tall with the attach button and a rose send button on the right, and grows to 192px before it scrolls. Enter sends and Shift+Enter adds a line. Send is disabled until there is text or a file. Attached files show as pills above the text. The corner is fixed at 26px, so it reads as a pill at one line and keeps its shape as it grows.
+
+### Rail and popover
+
+`Rail` and `RailButton` in `packages/ui/src/components/rail.tsx` are the app's only navigation: a floating pill of 44px icon buttons on `--card` with `shadow-md` and no outer hairline. It sits at the middle of the left edge, and turns horizontal at the top left below `md`. A button whose popover is open takes the ink wash.
+
+`Popover` in `packages/ui/src/components/popover.tsx` is a 288px floating panel with 24px corners and `shadow-md`, softer than a card to match the rail. It scales from 0.95 at its trigger in 200ms and leaves in 150ms.
+
 ### Segmented
 
-`Segmented` and `SegmentedItem` in `packages/ui/src/components/segmented.tsx`, built on `@ui-sdk/react/radio`. A pill track at ink 6% holds pill options. The checked option takes the card fill and the hairline. Use it for a choice of two to four short answers.
+`Segmented` and `SegmentedItem` in `packages/ui/src/components/segmented.tsx`, built on `@ui-sdk/react/radio`. A pill track at ink 6% holds pill options. The checked option takes the card fill and `shadow-card`. Use it for a choice of two to four short answers.
 
 ### Cards and panels
 
-`bg-card surface-lit rounded-4xl shadow-card`, where `shadow-card` is the hairline. No drop shadow. A card whose content is a live asset changes its hairline to rose at 48% on hover.
+`bg-card surface-lit rounded-4xl shadow-card`, where `shadow-card` is `0 4px 35px -10px` (`rgb(0 0 0 / 0.1)` in light, `rgb(0 0 0 / 0.5)` in dark) with no outer hairline. On hover, a card whose content is a live asset deepens to `shadow-md` and mixes 4% ink into its fill, which is a bit darker in light and a bit lighter in dark. It gets no outline.
 
 ### Grid
 
@@ -163,19 +176,19 @@ Inputs and selects are filled pills with no border, ink at 6%. Focus shows the r
 
 ## Icon
 
-Portal: two arches receding toward a doorway. The source is `assets/logo-concepts/portal.svg`, copied to `assets/icon.svg` and `apps/web/public/saga.svg`. Other concepts live beside it.
+Hourglass: two chat bubbles tip to tip, the question above and the answer below. The dark mark is `assets/logo-concepts/hourglass.svg`, copied to `assets/icon.svg`. The light mark is `assets/logo-concepts/hourglass-light.svg`, copied to `apps/web/public/saga.svg` as the favicon. Inside the app, show the dark mark only in dark mode. Other concepts live beside them.
 
 The mark follows the same construction as the Venti icon:
 
-- A 32-unit tile with 8-unit corners in `#0A0A0A`, a soft glow from the top right, and a 0.7 rim hairline that fades from top to bottom.
-- The arches are gray, lit from top to bottom. The doorway is the only color: brand red with a soft glow.
-- Depth comes from value and weight. The front arch is 2.9 wide and lighter, and the arch behind it is 2.05 wide and darker.
-- Round caps on every stroke.
+- A 32-unit tile with 8-unit corners, `#0A0A0A` in the dark mark and `#FBF9EF` in the light one, a soft glow from the top right, and a 0.7 rim hairline that fades from top to bottom.
+- The mark is monochrome. Both bubbles are gray, lit from top to bottom.
+- Depth comes from value. The top bubble has more contrast against the tile than the bottom bubble.
+- The three typing dots in the top bubble are cut out, so the tile shows through.
 
 ## Do and don't
 
 - Do write a duration with its unit: `14 days`, `3 business days`.
 - Don't use bold or uppercase headings.
 - Don't fill large areas with rose, and don't add brand gradients.
-- Don't cast a shadow from a flat panel.
+- Don't outline cards or panels with a 1px border; separate them with fill and a soft shadow.
 - Don't lift or grow a control on hover.

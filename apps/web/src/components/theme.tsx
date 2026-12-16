@@ -10,7 +10,7 @@ import { useEffect } from "react";
 import { Button } from "@workspace/ui/components/button";
 
 /** The browser bar takes the page color. These match `--background` in globals.css. */
-export const themeColors = { light: "#f2f1ed", dark: "#08090a" } as const;
+export const themeColors = { light: "#fbf9ef", dark: "#08090a" } as const;
 
 function ThemeColor(): null {
   const { resolvedTheme } = useTheme();

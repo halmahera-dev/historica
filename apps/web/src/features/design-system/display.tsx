@@ -119,7 +119,7 @@ export function Display(): ReactNode {
 
         <Block name="Sidebar" use="Muted rows. The active row takes ink and the hover wash.">
           <Frame>
-            <div className="overflow-hidden rounded-4xl border">
+            <div className="overflow-hidden rounded-4xl shadow-card">
               <SidebarProvider className="h-56 min-h-0 w-64">
                 <Sidebar collapsible="none">
                   <SidebarContent>
@@ -153,15 +153,15 @@ export function Display(): ReactNode {
         <Block name="Grid" use="Column guides and crosshairs for a layout band.">
           <Grid columns={{ base: 1, md: 3 }} crosshairs="corners">
             <Grid.Cell>
-              <p className="type-label-mono text-muted-foreground">Began</p>
+              <p className="type-label text-muted-foreground">Began</p>
               <p className="text-sm font-medium">6 April 1453</p>
             </Grid.Cell>
             <Grid.Cell>
-              <p className="type-label-mono text-muted-foreground">Ended</p>
+              <p className="type-label text-muted-foreground">Ended</p>
               <p className="text-sm font-medium">29 May 1453</p>
             </Grid.Cell>
             <Grid.Cell>
-              <p className="type-label-mono text-muted-foreground">Lasted</p>
+              <p className="type-label text-muted-foreground">Lasted</p>
               <p className="text-sm font-medium">53 days</p>
             </Grid.Cell>
           </Grid>
@@ -171,7 +171,7 @@ export function Display(): ReactNode {
       <Section
         id="data"
         title="Data display"
-        note="Panels sit one step above the page, with a hairline and no drop shadow."
+        note="Panels sit one step above the page with a fill step and a soft shadow."
       >
         <Block name="Card" use="A titled group with an optional action and footer.">
           <div className="max-w-md">
@@ -233,7 +233,7 @@ export function Display(): ReactNode {
         </Block>
 
         <Block name="Table" use="Rows to compare. Numbers are tabular.">
-          <div className="overflow-hidden rounded-4xl border">
+          <div className="overflow-hidden rounded-4xl bg-card shadow-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -311,7 +311,7 @@ export function Display(): ReactNode {
         </Block>
 
         <Block name="Empty" use="A list or search with nothing in it. Say what to do next.">
-          <div className="rounded-4xl border">
+          <div className="rounded-4xl bg-card shadow-card">
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
