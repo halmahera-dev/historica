@@ -479,6 +479,59 @@
   }
 }
 
+/* Two icons stacked in one grid cell, each shown in its own theme. next-themes switches
+   transitions off while the theme changes, and a layered !important outranks that. */
+@utility theme-icon-light {
+  grid-area: 1 / 1;
+  transition-property: opacity, scale, rotate, filter !important;
+  transition-timing-function: var(--ease-out) !important;
+  transition-duration: 240ms !important;
+
+  @variant dark {
+    opacity: 0;
+    scale: 0.6;
+    rotate: 90deg;
+    filter: blur(2px);
+    transition-duration: 160ms !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity !important;
+
+    @variant dark {
+      scale: none;
+      rotate: none;
+      filter: none;
+    }
+  }
+}
+
+@utility theme-icon-dark {
+  grid-area: 1 / 1;
+  opacity: 0;
+  scale: 0.6;
+  rotate: -90deg;
+  filter: blur(2px);
+  transition-property: opacity, scale, rotate, filter !important;
+  transition-timing-function: var(--ease-out) !important;
+  transition-duration: 160ms !important;
+
+  @variant dark {
+    opacity: 1;
+    scale: none;
+    rotate: none;
+    filter: none;
+    transition-duration: 240ms !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    scale: none;
+    rotate: none;
+    filter: none;
+    transition-property: opacity !important;
+  }
+}
+
 @utility mask-arc-bottom {
   -webkit-mask-image: linear-gradient(
     to bottom,

@@ -7,7 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { useEffect } from "react";
 
-import { Button } from "@workspace/ui/components/button";
+import { RailButton } from "@workspace/ui/components/rail";
 
 /** The browser bar takes the page color. These match `--background` in globals.css. */
 export const themeColors = { light: "#fbf9ef", dark: "#08090a" } as const;
@@ -38,7 +38,7 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }): R
   );
 }
 
-function isTyping(target: EventTarget | null): boolean {
+export function isTyping(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
     (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
@@ -61,9 +61,11 @@ export function ThemeToggle(): ReactNode {
   });
 
   return (
-    <Button variant="ghost" size="icon-sm" aria-label="Toggle theme (Shift+D)" onClick={toggle}>
-      <HugeiconsIcon icon={Moon02Icon} strokeWidth={1.8} className="dark:hidden" />
-      <HugeiconsIcon icon={Sun03Icon} strokeWidth={1.8} className="hidden dark:block" />
-    </Button>
+    <RailButton tooltip="Toggle theme" shortcut="shift+d" onClick={toggle}>
+      <span className="grid">
+        <HugeiconsIcon icon={Moon02Icon} strokeWidth={1.8} className="theme-icon-light" />
+        <HugeiconsIcon icon={Sun03Icon} strokeWidth={1.8} className="theme-icon-dark" />
+      </span>
+    </RailButton>
   );
 }

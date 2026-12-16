@@ -17,10 +17,9 @@ export function AppShell({ children }: { readonly children: ReactNode }): ReactN
         className="fixed top-3 left-3 z-10 md:top-1/2 md:left-4 md:-translate-y-1/2"
         chats={[]}
         onNewChat={() => setSession((current) => current + 1)}
-      />
-      <div className="fixed top-3 right-3 z-10">
+      >
         <ThemeToggle />
-      </div>
+      </ChatRail>
       <div key={session} className="flex flex-1 flex-col">
         {children}
       </div>

@@ -6,7 +6,7 @@ Who it is for is not decided yet. Write it here once it is, and add each screen 
 
 ## Screens
 
-There is no sidebar. A floating rail holds two buttons: one starts a new chat and clears the draft, the other opens the list of past chats. Chats are not saved yet, so the list is empty. The theme toggle sits at the top right.
+There is no sidebar. A floating rail holds three buttons: the first starts a new chat and clears the draft, the second opens the list of past chats, and the third toggles the theme. Hovering or focusing a button shows its name, and moving to the next one shows that name right away. Chats are not saved yet, so the list is empty.
 
 ### New chat, at `/`
 

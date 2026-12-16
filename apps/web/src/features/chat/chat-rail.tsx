@@ -62,7 +62,9 @@ export function ChatRail({
   className,
   chats,
   onNewChat,
+  children,
 }: {
+  readonly children?: ReactNode;
   readonly className?: string;
   readonly chats: readonly ChatSummary[];
   readonly onNewChat: () => void;
@@ -73,7 +75,7 @@ export function ChatRail({
   return (
     <Rail aria-label="Chats" className={className}>
       <RailButton
-        aria-label="New chat"
+        tooltip="New chat"
         onClick={() => {
           onNewChat();
           router.push("/");
@@ -82,7 +84,7 @@ export function ChatRail({
         <HugeiconsIcon icon={Add01Icon} strokeWidth={1.8} />
       </RailButton>
       <Popover>
-        <PopoverTrigger render={<RailButton aria-label="Chat history" />}>
+        <PopoverTrigger render={<RailButton tooltip="Chat history" />}>
           <HugeiconsIcon icon={HistoryIcon} strokeWidth={1.8} />
         </PopoverTrigger>
         <PopoverContent
@@ -96,6 +98,7 @@ export function ChatRail({
           <ChatList chats={chats} />
         </PopoverContent>
       </Popover>
+      {children}
     </Rail>
   );
 }

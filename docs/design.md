@@ -126,6 +126,7 @@ An inner corner is the outer corner minus the padding between them.
 - Example drawings: each starter card's drawing plays once on hover or keyboard focus (`animate-sail`, `animate-scrub`, `animate-grow`, `animate-slide` and their helpers). At rest the drawing is complete, and under reduced motion it stays that way.
 - Time travel: while Saga works on an answer, `TimeTravel` turns the hourglass over and rolls the year back to the answer's year in 2.4s. It never shows a year it was not given. Under reduced motion it skips to the end.
 - Press: scale to 0.97 (`pressable`).
+- Theme switch: the sun and moon trade places in one spot with a quarter turn, a scale from 0.6 and a 2px blur, 240ms in and 160ms out (`theme-icon-light`, `theme-icon-dark`). Under reduced motion they only crossfade. These are the only transitions that run while the theme changes.
 - Every animation has a `prefers-reduced-motion` fallback that fades or holds still.
 
 ## Components
@@ -158,7 +159,7 @@ Inputs and selects are filled pills with no border, ink at 6%. Focus shows the r
 
 ### Rail and popover
 
-`Rail` and `RailButton` in `packages/ui/src/components/rail.tsx` are the app's only navigation: a floating pill of 44px icon buttons on `--card` with `shadow-md` and no outer hairline. It sits at the middle of the left edge, and turns horizontal at the top left below `md`. A button whose popover is open takes the ink wash.
+`Rail` and `RailButton` in `packages/ui/src/components/rail.tsx` are the app's only navigation: a floating pill of 44px icon buttons on `--card` with `shadow-md` and no outer hairline. It sits at the middle of the left edge, and turns horizontal at the top left below `md`. A button whose popover is open takes the ink wash. Tooltips are inverted, `--foreground` behind `--background` text, so they are light in dark and dark in light. Every `RailButton` takes a `tooltip`, which is also its accessible name, and an optional `shortcut` to show. It opens beside the rail (below it on mobile) after 500ms. While one is open, or closed less than 400ms ago, the next opens at once with no animation. It stays closed while the button's popover is open.
 
 `Popover` in `packages/ui/src/components/popover.tsx` is a 288px floating panel with 24px corners and `shadow-md`, softer than a card to match the rail. It scales from 0.95 at its trigger in 200ms and leaves in 150ms.
 
