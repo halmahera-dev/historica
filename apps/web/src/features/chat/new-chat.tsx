@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Backdrop } from "@/features/chat/backdrop";
+import { BackdropLayer, HorizonProvider } from "@/features/chat/horizon";
 import {
   LifespansPreview,
   MapPreview,
@@ -35,20 +36,26 @@ const examples: readonly Example[] = [
 /** The empty state of a chat: a welcome, the composer, and questions with a look at their answers. */
 export function NewChat(): ReactNode {
   return (
-    <div className="flex flex-1 flex-col">
-      <Backdrop />
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 pt-16 above-horizon">
-        <div data-horizon-anchor>
-          <h1 className="blur-in text-center type-display text-balance stagger-0">
-            What do you wish you'd seen?
-          </h1>
-          <p className="mx-auto mt-4 max-w-xl blur-in text-center type-lead text-balance text-muted-foreground stagger-1">
-            Ask me anything about history. I'll show you the answer on a map, on a timeline or to
-            scale.
-          </p>
-          <Starter examples={examples} />
-        </div>
-      </main>
-    </div>
+    <HorizonProvider>
+      <div className="flex flex-1 flex-col">
+        <BackdropLayer>
+          <Backdrop />
+        </BackdropLayer>
+        <Starter
+          examples={examples}
+          welcome={
+            <div className="mx-auto w-full max-w-3xl">
+              <h1 className="blur-in text-center type-display text-balance stagger-0">
+                What do you wish you'd seen?
+              </h1>
+              <p className="mx-auto mt-4 max-w-xl blur-in text-center type-lead text-balance text-muted-foreground stagger-1">
+                Ask me anything about history. I'll show you the answer on a map, on a timeline or
+                to scale.
+              </p>
+            </div>
+          }
+        />
+      </div>
+    </HorizonProvider>
   );
 }

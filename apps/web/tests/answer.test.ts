@@ -1,0 +1,332 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  buildRouteLegs,
+  computeMapViewport,
+  projectLonLat,
+} from "@/features/answer/components/world-svg";
+import {
+  answerTitle,
+  lastDrawable,
+  splitSentences,
+  validateOpenUI,
+} from "@/features/answer/program";
+import { buildSystemPrompt, componentMetadata, examplePrograms } from "@/features/answer/spec";
+import { latestReply, replyTexts } from "@/features/chat/transcript";
+import type { TranscriptMessage } from "@/features/chat/transcript";
+
+const storyProgram = [
+  `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
+  `opening = Beat("Five ships and about 270 men left Seville in 1519. One ship and 18 men came back three years later.", stats)`,
+  `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
+  `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
+  `voyage = RouteMap("The westward track", [{ name: "Seville", lat: 37.39, lon: -5.98, year: "1519" }, { name: "Guam", lat: 13.44, lon: 144.79, year: "1521" }], true)`,
+  `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.")`,
+].join("\n");
+
+describe("openui gate", () => {
+  it("accepts all three approved example programs", () => {
+    expect(examplePrograms).toHaveLength(3);
+    for (const example of examplePrograms) {
+      const result = validateOpenUI(example);
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+    }
+  });
+
+  it("accepts every visual component inside a Beat", () => {
+    const visuals = [
+      `WorldPin("Capitals", [{ name: "Rome", lat: 41.9, lon: 12.5, highlight: true }])`,
+      `Lifespans("Eras", [{ name: "Principate", start: -27, end: 284 }, { name: "Dominate", start: 284, end: 476 }], "Year")`,
+      `Timeline("Turning points", [{ label: "27 BC", title: "Augustus takes power" }])`,
+      `ScaleCompare("Heights", "m", [{ name: "Colosseum", value: 48, silhouette: "building" }, { name: "Person", value: 1.7, silhouette: "person" }])`,
+      `ThenVsNow("Population", "150 AD", "1M+", "500 AD", "100k")`,
+      `Succession("Julio-Claudians", [{ name: "Augustus", highlight: true }, { name: "Tiberius", parent: "Augustus" }])`,
+      `CauseChain("Third century crisis", [{ title: "Succession fights", year: "235 AD", outcome: "Army rule" }])`,
+      `QuoteCard("I found Rome a city of bricks and left it a city of marble.", "Augustus", "14 AD")`,
+      `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles")`,
+    ];
+    for (const visual of visuals) {
+      const withVisual = storyProgram.replace(
+        `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.")`,
+        `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.", v)\nv = ${visual}`,
+      );
+      expect(validateOpenUI(withVisual).errors).toEqual([]);
+    }
+  });
+
+  it("rejects a reply missing a beat", () => {
+    const missingClosing = [
+      `root = Spread("Magellan's fleet went west", "story", opening, middle)`,
+      `opening = Beat("Five ships and about 270 men left Seville in 1519. One ship came back in 1522.")`,
+      `middle = Beat("They sailed west because Portugal held the eastern route. The fleet crossed the Pacific in late 1520.")`,
+    ].join("\n");
+    expect(validateOpenUI(missingClosing).valid).toBe(false);
+  });
+
+  it("rejects an opening beat with no number", () => {
+    const noNumber = storyProgram.replace(
+      `opening = Beat("Five ships and about 270 men left Seville in 1519. One ship and 18 men came back three years later.", stats)`,
+      `opening = Beat("Several ships left Spain long ago. Very few sailors ever made it home.", stats)`,
+    );
+    expect(validateOpenUI(noNumber).valid).toBe(false);
+  });
+
+  it("rejects a one-line paragraph and over-long paragraphs", () => {
+    const oneSentence = storyProgram.replace(
+      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
+      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters.", voyage)`,
+    );
+    expect(validateOpenUI(oneSentence).valid).toBe(false);
+
+    const fiveSentences = storyProgram.replace(
+      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
+      `middle = Beat("Spain wanted to reach the Spice Islands quickly. Portugal already controlled the route east around Africa. So Magellan proposed sailing west instead. The fleet crossed the Atlantic in autumn. They then wintered along the coast of Patagonia.", voyage)`,
+    );
+    expect(validateOpenUI(fiveSentences).valid).toBe(false);
+  });
+
+  it("rejects a 3-word punch sentence", () => {
+    const punch = storyProgram.replace(
+      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      "Elcano finished it.",
+    );
+    expect(validateOpenUI(punch).valid).toBe(false);
+  });
+
+  it("rejects paragraphs and sentences that run long", () => {
+    const longSentence = storyProgram.replace(
+      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      "Juan Sebastian Elcano brought the last ship home to Spain after a long and hungry run across the Indian Ocean, around the Cape of Good Hope, past the Portuguese forts on the coast of Africa, and then up the whole length of the Atlantic to the river at Seville.",
+    );
+    expect(validateOpenUI(longSentence).valid).toBe(false);
+
+    const longSentenceText = `The crew wrote down ${"every port and every storm ".repeat(6)}they met.`;
+    const longBeat = storyProgram.replace(
+      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      Array.from({ length: 3 }, () => longSentenceText).join(" "),
+    );
+    expect(validateOpenUI(longBeat).valid).toBe(false);
+  });
+
+  it("keeps decimals and abbreviations intact when splitting sentences", () => {
+    const sentences = splitSentences(
+      "The ship was 269.1 meters long and carried 2,224 people in c. 1912. Most passengers stayed on deck for hours.",
+    );
+    expect(sentences).toHaveLength(2);
+  });
+
+  it("rejects em dashes, en dashes, smart quotes, ellipses and exclamation marks", () => {
+    for (const bad of [
+      "\u2014",
+      "\u2013",
+      "\u201Cwest\u201D",
+      "\u2018west\u2019",
+      "\u2026",
+      "...",
+    ]) {
+      const flashy = storyProgram.replace("three years later", `three ${bad} years later`);
+      expect(flashy).not.toBe(storyProgram);
+      expect(validateOpenUI(flashy).valid).toBe(false);
+    }
+    const excited = storyProgram.replace(
+      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      "Juan Sebastian Elcano brought the last ship home to Spain!",
+    );
+    expect(excited).not.toBe(storyProgram);
+    expect(validateOpenUI(excited).valid).toBe(false);
+  });
+
+  it("requires a Witness in person mode and a Myth in record mode", () => {
+    const personWithoutWitness = storyProgram.replace(`"story"`, `"person"`);
+    expect(validateOpenUI(personWithoutWitness).valid).toBe(false);
+
+    const recordWithoutMyth = storyProgram.replace(`"story"`, `"record"`);
+    expect(validateOpenUI(recordWithoutMyth).valid).toBe(false);
+  });
+
+  it("rejects plain prose and mixed prose replies", () => {
+    expect(validateOpenUI("Rome fell in 476 AD.").valid).toBe(false);
+    expect(validateOpenUI(`Here is the answer:\n${storyProgram}`).valid).toBe(false);
+    expect(validateOpenUI(`${storyProgram}\nLet me know more!`).valid).toBe(false);
+  });
+
+  it("rejects markdown fenced replies", () => {
+    expect(validateOpenUI(`\`\`\`openui\n${storyProgram}\n\`\`\``).valid).toBe(false);
+    expect(validateOpenUI(`\`\`\`\n${storyProgram}\n\`\`\``).valid).toBe(false);
+  });
+
+  it("rejects truncated replies", () => {
+    expect(validateOpenUI(storyProgram.slice(0, storyProgram.length - 12)).valid).toBe(false);
+    expect(
+      validateOpenUI(
+        `root = Spread("Magellan went west", "story", opening, middle, closing)\nopening = Beat("5 ships`,
+      ).valid,
+    ).toBe(false);
+  });
+
+  it("rejects replies with unresolved references or missing root", () => {
+    expect(
+      validateOpenUI(`root = Spread("Magellan went west", "story", opening, middle, closing)`)
+        .valid,
+    ).toBe(false);
+    expect(validateOpenUI('witness = Witness("No root", "Chronicler", "1491 - 1531")').valid).toBe(
+      false,
+    );
+    expect(validateOpenUI('root = UnknownWidget("Oops")').valid).toBe(false);
+  });
+});
+
+describe("questions outside the usual story", () => {
+  const plain = `root = Spread("Saga tells stories about the past", "plain", opening)\nopening = Beat("Hello, and welcome to Saga. You could ask why the Titanic sank so quickly.")`;
+
+  it("accepts one Beat with no number in plain mode only", () => {
+    expect(validateOpenUI(plain).errors).toEqual([]);
+    expect(validateOpenUI(plain.replace(`"plain"`, `"story"`)).drawable).toBe(false);
+  });
+
+  it("counts sentences and words in scripts without spaces or Latin punctuation", () => {
+    expect(splitSentences("本能寺の変は1582年に起きました。光秀は信長を討ちました。")).toHaveLength(
+      2,
+    );
+    expect(splitSentences("متى ولد صلاح الدين؟ ولد في تكريت.")).toHaveLength(2);
+    const japanese = plain.replace(
+      "Hello, and welcome to Saga. You could ask why the Titanic sank so quickly.",
+      "本能寺の変は1582年に起きました。明智光秀は主君の織田信長を討ちました。",
+    );
+    expect(validateOpenUI(japanese).errors).toEqual([]);
+  });
+
+  it("still shows a readable answer when only its writing breaks a rule", () => {
+    const flashy = storyProgram.replace("three years later", "three years later \u2014 barely");
+    expect(validateOpenUI(flashy)).toMatchObject({ valid: false, drawable: true });
+    expect(lastDrawable([flashy])).toBe(flashy);
+    expect(answerTitle(flashy)).toBeNull();
+  });
+});
+
+describe("route legs", () => {
+  const seville = { lat: 37.39, lon: -5.98 };
+  const strait = { lat: -53.5, lon: -70.9 };
+  const guam = { lat: 13.44, lon: 144.79 };
+
+  it("gives each trip between stops one leg, and two strokes across the dateline", () => {
+    const legs = buildRouteLegs([seville, strait, guam], false);
+    expect(legs.map((strokes) => strokes.length)).toEqual([1, 2]);
+  });
+
+  it("closes a loop once, even when the last stop repeats the first", () => {
+    expect(buildRouteLegs([seville, strait, guam], true)).toHaveLength(3);
+    expect(buildRouteLegs([seville, strait, guam, seville], true)).toHaveLength(3);
+  });
+});
+
+describe("map viewport", () => {
+  it("zooms into regional stops while keeping global routes full-world", () => {
+    const mediterranean = computeMapViewport([
+      projectLonLat(12.5, 41.9),
+      projectLonLat(23.7, 37.9),
+      projectLonLat(29.9, 31.2),
+    ]);
+    expect(mediterranean.scale).toBeLessThan(0.5);
+    expect(mediterranean.viewBox).not.toBe("0 0 720 360");
+
+    const global = computeMapViewport([
+      projectLonLat(-5.98, 37.39),
+      projectLonLat(-70.9, -53.5),
+      projectLonLat(144.79, 13.44),
+    ]);
+    expect(global.scale).toBe(1);
+    expect(global.viewBox).toBe("0 0 720 360");
+  });
+});
+
+describe("system prompt", () => {
+  it("names every registered OpenUI component and requires OpenUI Lang", () => {
+    const prompt = buildSystemPrompt();
+    expect(prompt).toContain("You are Saga");
+    expect(prompt).toContain("root = Spread(");
+    for (const name of Object.keys(componentMetadata)) {
+      expect(prompt).toContain(name);
+    }
+  });
+});
+
+const user = { role: "user", parts: [{ type: "text", text: "Hi" }] };
+
+function assistant(text: string, status?: string, turnId?: string): TranscriptMessage {
+  return { role: "assistant", parts: [{ type: "text", text }], metadata: { status, turnId } };
+}
+
+describe("latest reply", () => {
+  it("is the last assistant message's text, and null before it has any", () => {
+    expect(latestReply([user], true)).toBeNull();
+    expect(latestReply([user, assistant("")], true)).toBeNull();
+    expect(latestReply([user, assistant("Rome", "done")], false)).toEqual({
+      text: "Rome",
+      isStreaming: false,
+    });
+  });
+
+  it("keeps streaming while the agent is busy", () => {
+    expect(latestReply([user, assistant("Ro")], true)?.isStreaming).toBe(true);
+  });
+
+  it("hides a turn that is under server repair and shows the repaired turn", () => {
+    expect(
+      latestReply([user, assistant("bad prose", "complete", "turn_0")], true, "turn_0"),
+    ).toBeNull();
+    expect(
+      latestReply(
+        [
+          user,
+          assistant("bad prose", "complete", "turn_0"),
+          user,
+          assistant(
+            'root = Spread("Fixed", "story", opening, middle, closing)',
+            "streaming",
+            "turn_1",
+          ),
+        ],
+        true,
+        "turn_0",
+      ),
+    ).toEqual({
+      text: 'root = Spread("Fixed", "story", opening, middle, closing)',
+      isStreaming: true,
+    });
+  });
+});
+
+describe("a question that gets no answer", () => {
+  const unsent: TranscriptMessage = { ...user, metadata: { status: "failed" } };
+
+  it("keeps the answer before a draft that failed the gate and its failed redraw", () => {
+    const messages = [user, assistant(storyProgram), user, assistant("Bad prose."), user];
+    expect(lastDrawable(replyTexts(messages))).toBe(storyProgram);
+  });
+
+  it("keeps the answer before a question that never reached the agent", () => {
+    expect(lastDrawable(replyTexts([user, assistant(storyProgram), unsent]))).toBe(storyProgram);
+  });
+
+  it("has nothing to keep for a first question", () => {
+    expect(lastDrawable(replyTexts([unsent]))).toBeUndefined();
+    expect(lastDrawable(replyTexts([user, assistant("Bad prose."), user]))).toBeUndefined();
+  });
+
+  it("reads the retry's answer past the unsent question left at the end", () => {
+    expect(latestReply([user, assistant("Ro"), unsent], true)?.text).toBe("Ro");
+  });
+});
+
+describe("chat title", () => {
+  it("names a chat after the headline of a valid answer", () => {
+    expect(answerTitle(storyProgram)).toBe("Magellan's fleet went west around the world");
+  });
+
+  it("names nothing after an answer that fails the gate", () => {
+    expect(answerTitle("Magellan went west.")).toBeNull();
+    expect(answerTitle(storyProgram.slice(0, 120))).toBeNull();
+  });
+});

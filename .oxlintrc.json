@@ -117,8 +117,10 @@
       "files": [
         "lint/*.ts",
         "**/next.config.ts",
+        "neon.ts",
         "**/vitest.config.ts",
         "apps/agent/agent/**/*.ts",
+        "apps/agent/evals/**/*.ts",
         "apps/web/src/app/**/{page,layout,loading,error,not-found,icon,opengraph-image}.tsx",
         "**/postcss.config.mjs"
       ],

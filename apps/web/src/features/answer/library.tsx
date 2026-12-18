@@ -1,0 +1,119 @@
+"use client";
+
+import type { Library } from "@openuidev/react-lang";
+
+import { createLibrary, defineComponent } from "@openuidev/react-lang";
+import { z } from "zod";
+
+import { LifespansView, TimelineView } from "@/features/answer/components/chronology";
+import {
+  ScaleCompareView,
+  StatGridView,
+  ThenVsNowView,
+} from "@/features/answer/components/comparisons";
+import { RouteMapView, WorldPinView } from "@/features/answer/components/maps";
+import {
+  BeatView,
+  CauseChainView,
+  MythView,
+  QuoteCardView,
+  SpreadView,
+  SuccessionView,
+  WitnessView,
+} from "@/features/answer/components/narrative";
+import { componentMetadata } from "@/features/answer/spec";
+
+const beatComponent = defineComponent({
+  ...componentMetadata.Beat,
+  props: z.object({
+    text: z.string().optional(),
+    visual: componentMetadata.Beat.props.shape.visual,
+  }),
+  component: ({ props }) => <BeatView props={props} />,
+});
+
+const witnessComponent = defineComponent({
+  ...componentMetadata.Witness,
+  props: z.object({
+    name: z.string().optional(),
+    role: z.string().optional(),
+    lived: z.string().optional(),
+    line: z.string().optional(),
+  }),
+  component: ({ props }) => <WitnessView props={props} />,
+});
+
+const mythComponent = defineComponent({
+  ...componentMetadata.Myth,
+  props: z.object({
+    belief: z.string().optional(),
+    record: z.string().optional(),
+    source: z.string().optional(),
+  }),
+  component: ({ props }) => <MythView props={props} />,
+});
+
+const spreadComponent = defineComponent({
+  ...componentMetadata.Spread,
+  props: z.object({
+    title: z.string().optional(),
+    mode: z.enum(["story", "person", "record", "plain"]).optional(),
+    opening: z.optional(beatComponent.ref),
+    middle: z.optional(beatComponent.ref),
+    closing: z.optional(beatComponent.ref),
+    era: z.string().optional(),
+    witness: z.optional(witnessComponent.ref),
+  }),
+  component: ({ props }) => <SpreadView props={props} />,
+});
+
+/** The OpenUI library the renderer draws answers with, permissive on root slots so beats stream progressively. */
+export const sagaLibrary: Library = createLibrary({
+  components: [
+    spreadComponent,
+    beatComponent,
+    witnessComponent,
+    mythComponent,
+    defineComponent({
+      ...componentMetadata.RouteMap,
+      component: ({ props }) => <RouteMapView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.WorldPin,
+      component: ({ props }) => <WorldPinView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.Timeline,
+      component: ({ props }) => <TimelineView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.Lifespans,
+      component: ({ props }) => <LifespansView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.ScaleCompare,
+      component: ({ props }) => <ScaleCompareView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.ThenVsNow,
+      component: ({ props }) => <ThenVsNowView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.StatGrid,
+      component: ({ props }) => <StatGridView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.Succession,
+      component: ({ props }) => <SuccessionView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.CauseChain,
+      component: ({ props }) => <CauseChainView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.QuoteCard,
+      component: ({ props }) => <QuoteCardView props={props} />,
+    }),
+  ],
+  root: "Spread",
+});

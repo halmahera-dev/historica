@@ -7,6 +7,7 @@ import localFont from "next/font/local";
 
 import { AppShell } from "@/components/app-shell";
 import { ThemeProvider, themeColors } from "@/components/theme";
+import { accountOrSignedOut } from "@/features/auth/server";
 
 const inter = localFont({
   src: "../../node_modules/inter-ui/variable-latin/InterVariable-subset.woff2",
@@ -25,12 +26,18 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { readonly children: ReactNode }): ReactNode {
+export default async function RootLayout({
+  children,
+}: {
+  readonly children: ReactNode;
+}): Promise<ReactNode> {
+  const account = await accountOrSignedOut();
+
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <ThemeProvider>
-          <AppShell>{children}</AppShell>
+          <AppShell account={account}>{children}</AppShell>
         </ThemeProvider>
       </body>
     </html>

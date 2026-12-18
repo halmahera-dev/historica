@@ -84,7 +84,7 @@ export function TimeTravel({
         </p>
       )}
       <p role="status" className="mt-2 text-sm text-balance text-muted-foreground">
-        {traveling ? "Going back..." : "Saga can't answer yet. We haven't connected the chat."}
+        {traveling ? "Going back..." : "Still looking..."}
       </p>
     </div>
   );

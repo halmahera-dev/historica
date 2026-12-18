@@ -1,5 +1,5 @@
 import { defineInstructions } from "eve/instructions";
 
-export default defineInstructions({
-  content: "You are the agent behind Saga, a history-themed app. Its product is not defined yet.",
-});
+import { buildSystemPrompt } from "../../web/src/features/answer/spec";
+
+export default defineInstructions({ content: buildSystemPrompt() });

@@ -1,0 +1,569 @@
+"use client";
+
+import type { ReactNode } from "react";
+
+import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useRenderNode } from "@openuidev/react-lang";
+import { createContext, useContext, useMemo } from "react";
+
+import { Badge } from "@workspace/ui/components/badge";
+import { cn } from "@workspace/ui/lib/utils";
+
+import { usePlayback, useView } from "./playback";
+import { VisualPanel, isRecord, readArray, readBoolean, readText } from "./shared";
+
+type AnswerMode = "story" | "person" | "record" | "plain";
+
+interface BeatSlotContextValue {
+  readonly index: number;
+  readonly mode: AnswerMode;
+  readonly hasNext: boolean;
+  readonly witnessNames: readonly string[];
+}
+
+const emptyNames: readonly string[] = [];
+
+const BeatSlotContext = createContext<BeatSlotContextValue>({
+  index: 0,
+  mode: "story",
+  hasNext: false,
+  witnessNames: emptyNames,
+});
+
+interface SuccessionNode {
+  readonly name: string;
+  readonly role?: string;
+  readonly span?: string;
+  readonly parent?: string;
+  readonly highlight: boolean;
+}
+
+interface CauseStep {
+  readonly title: string;
+  readonly year?: string;
+  readonly outcome?: string;
+}
+
+function parseSuccessionNode(raw: unknown): SuccessionNode | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const name = readText(raw["name"]);
+  if (!name) {
+    return null;
+  }
+  return {
+    name,
+    role: readText(raw["role"]),
+    span: readText(raw["span"]),
+    parent: readText(raw["parent"]),
+    highlight: readBoolean(raw["highlight"]),
+  };
+}
+
+function parseCauseStep(raw: unknown): CauseStep | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const title = readText(raw["title"]);
+  if (!title) {
+    return null;
+  }
+  return {
+    title,
+    year: readText(raw["year"]),
+    outcome: readText(raw["outcome"]),
+  };
+}
+
+function computeDepths(nodes: readonly SuccessionNode[]): readonly number[] {
+  const depthByName = new Map<string, number>();
+  return nodes.map((node, index) => {
+    const parentDepth = node.parent ? depthByName.get(node.parent) : undefined;
+    const depth = parentDepth !== undefined ? Math.min(3, parentDepth + 1) : index === 0 ? 0 : 0;
+    depthByName.set(node.name, depth);
+    return depth;
+  });
+}
+
+function computeInitials(name: string): string {
+  const words = name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0);
+  if (words.length === 0) {
+    return "?";
+  }
+  if (words.length === 1) {
+    return (words[0]?.[0] ?? "?").toUpperCase();
+  }
+  return `${words[0]?.[0] ?? ""}${words.at(-1)?.[0] ?? ""}`.toUpperCase();
+}
+
+function extractWitnessNames(fullName: string | undefined): readonly string[] {
+  if (!fullName) {
+    return emptyNames;
+  }
+  const trimmed = fullName.trim();
+  if (trimmed === "") {
+    return emptyNames;
+  }
+  const words = trimmed.split(/\s+/).filter((word) => word.length > 0);
+  const candidates = new Set<string>([trimmed]);
+  const epithetIndex = words.findIndex(
+    (word) => word.toLowerCase() === "the" || word.toLowerCase() === "of",
+  );
+  if (epithetIndex > 0) {
+    const given = words[0];
+    if (given && given.length >= 4) {
+      candidates.add(given);
+    }
+  } else if (words.length >= 2) {
+    const last = words.at(-1) ?? "";
+    const isRegnalOrSuffix = /^[IVXLCDM]+$/u.test(last) || /^(?:Jr|Sr)\.?$/i.test(last);
+    const primary = isRegnalOrSuffix ? words[0] : last;
+    if (primary && primary.length >= 4) {
+      candidates.add(primary);
+    }
+  }
+  return [...candidates].toSorted((a, b) => b.length - a.length);
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function HighlightedText({
+  text,
+  needles,
+}: {
+  readonly text: string;
+  readonly needles: readonly string[];
+}): ReactNode {
+  if (needles.length === 0) {
+    return text;
+  }
+  const pattern = new RegExp(`\\b(${needles.map(escapeRegex).join("|")})\\b`, "g");
+  const segments: Array<{ readonly key: string; readonly value: string; readonly hit: boolean }> =
+    [];
+  let cursor = 0;
+  let match = pattern.exec(text);
+  while (match !== null) {
+    if (match.index > cursor) {
+      segments.push({
+        key: `text-${cursor}`,
+        value: text.slice(cursor, match.index),
+        hit: false,
+      });
+    }
+    segments.push({
+      key: `hit-${match.index}`,
+      value: match[0],
+      hit: true,
+    });
+    cursor = match.index + match[0].length;
+    match = pattern.exec(text);
+  }
+  if (cursor < text.length) {
+    segments.push({
+      key: `text-${cursor}`,
+      value: text.slice(cursor),
+      hit: false,
+    });
+  }
+  if (segments.length === 0) {
+    return text;
+  }
+  return segments.map((segment) =>
+    segment.hit ? (
+      <mark key={segment.key} className="rounded-sm bg-brand/12 px-1 font-medium text-foreground">
+        {segment.value}
+      </mark>
+    ) : (
+      segment.value
+    ),
+  );
+}
+
+function BeatSlotProvider({
+  index,
+  mode,
+  hasNext,
+  witnessNames,
+  children,
+}: {
+  readonly index: number;
+  readonly mode: AnswerMode;
+  readonly hasNext: boolean;
+  readonly witnessNames: readonly string[];
+  readonly children: ReactNode;
+}): ReactNode {
+  const value = useMemo(
+    () => ({ index, mode, hasNext, witnessNames }),
+    [index, mode, hasNext, witnessNames],
+  );
+  return <BeatSlotContext.Provider value={value}>{children}</BeatSlotContext.Provider>;
+}
+
+const linkMs = 600;
+
+const indentClasses = ["pl-0", "pl-5", "pl-10", "pl-14"] as const;
+
+/** Lineage or succession tree showing rulers, dynasties, or intellectual heirs. */
+export function SuccessionView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const title = readText(props["title"]);
+  const nodes = readArray(props["nodes"], parseSuccessionNode);
+  const playback = usePlayback(nodes.length, linkMs);
+  const hasParents = nodes.some((node) => node.parent !== undefined);
+  const depths = hasParents ? computeDepths(nodes) : nodes.map(() => 0);
+
+  return (
+    <VisualPanel
+      title={title}
+      view={playback}
+      action={
+        nodes.length > 0 ? (
+          <Badge variant="secondary">
+            <span className="tabular-nums">{`${nodes.length} figures`}</span>
+          </Badge>
+        ) : null
+      }
+    >
+      <ol className="flex flex-col gap-2">
+        {nodes.map((node, index) => {
+          const depth = depths[index] ?? 0;
+          const indentClass = indentClasses[depth] ?? "pl-0";
+          return (
+            <li
+              key={`${node.name}-${index}`}
+              data-reached={playback.seen && index <= playback.step}
+              className={cn("flex story-step flex-col", indentClass)}
+            >
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5",
+                  node.highlight
+                    ? "bg-brand/12 inset-ring-1 inset-ring-brand/24"
+                    : "bg-surface-raised",
+                )}
+              >
+                <div className="flex items-center gap-2.5">
+                  {depth > 0 ? (
+                    <span
+                      className="h-3 w-3 rounded-bl-md border-b border-l border-border"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <div className="flex flex-col">
+                    <span
+                      className={cn(
+                        "text-sm font-medium",
+                        node.highlight ? "text-brand-text" : "text-foreground",
+                      )}
+                    >
+                      {node.name}
+                    </span>
+                    {node.role ? (
+                      <span className="type-caption text-muted-foreground">{node.role}</span>
+                    ) : null}
+                  </div>
+                </div>
+                {node.span ? (
+                  <Badge variant={node.highlight ? "brand" : "secondary"}>
+                    <span className="tabular-nums">{node.span}</span>
+                  </Badge>
+                ) : null}
+              </div>
+              {!hasParents && index < nodes.length - 1 ? (
+                <div className="flex justify-start pt-1 pl-4 text-faint-foreground" aria-hidden>
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
+    </VisualPanel>
+  );
+}
+
+/** Linked cause-and-effect sequence from initial trigger to outcome. */
+export function CauseChainView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const title = readText(props["title"]);
+  const steps = readArray(props["steps"], parseCauseStep);
+  const playback = usePlayback(steps.length, linkMs);
+
+  return (
+    <VisualPanel title={title} view={playback}>
+      <ol className="flex flex-col gap-2">
+        {steps.map((step, index) => (
+          <li
+            key={`${step.title}-${index}`}
+            data-reached={playback.seen && index <= playback.step}
+            className="flex story-step flex-col gap-2"
+          >
+            <div className="flex items-start gap-3 rounded-2xl bg-surface-raised p-3.5">
+              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/12 text-xs font-medium text-brand-text tabular-nums">
+                {index + 1}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium text-foreground">{step.title}</span>
+                  {step.year ? (
+                    <span className="text-xs text-muted-foreground tabular-nums">{step.year}</span>
+                  ) : null}
+                </div>
+                {step.outcome ? (
+                  <span className="type-caption text-muted-foreground">{step.outcome}</span>
+                ) : null}
+              </div>
+            </div>
+            {index < steps.length - 1 ? (
+              <div className="flex items-center gap-1.5 pl-3 text-faint-foreground" aria-hidden>
+                <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
+                <span className="h-px flex-1 bg-border" />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </VisualPanel>
+  );
+}
+
+/** Attributed primary-source quote or inscription card. */
+export function QuoteCardView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const quote = readText(props["quote"]);
+  const speaker = readText(props["speaker"]);
+  const context = readText(props["context"]);
+
+  if (!quote) {
+    return null;
+  }
+
+  return (
+    <blockquote className="flex flex-col gap-3 rounded-4xl bg-card surface-lit p-5 shadow-card">
+      <p className="border-l-2 border-brand pl-4 text-base text-pretty text-foreground">{quote}</p>
+      {speaker || context ? (
+        <footer className="flex flex-wrap items-baseline justify-between gap-2 pl-4">
+          {speaker ? <span className="text-sm font-medium text-foreground">{speaker}</span> : null}
+          {context ? (
+            <span className="text-xs text-muted-foreground tabular-nums">{context}</span>
+          ) : null}
+        </footer>
+      ) : null}
+    </blockquote>
+  );
+}
+
+/** Journal-page card for the historical witness followed in person mode. */
+export function WitnessView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const name = readText(props["name"]);
+  const role = readText(props["role"]);
+  const lived = readText(props["lived"]);
+  const line = readText(props["line"]);
+
+  if (!name) {
+    return null;
+  }
+
+  return (
+    <aside className="flex flex-col gap-4 rounded-4xl bg-card surface-lit p-5 shadow-card">
+      <div className="flex items-center justify-between gap-2">
+        <span className="type-label text-muted-foreground">Witness</span>
+        {lived ? (
+          <Badge variant="secondary">
+            <span className="tabular-nums">{lived}</span>
+          </Badge>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-3.5">
+        <div
+          aria-hidden
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/12 text-sm font-medium tracking-tight text-brand-text inset-ring-1 inset-ring-brand/24"
+        >
+          {computeInitials(name)}
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-base font-medium tracking-tight text-foreground">{name}</h3>
+          {role ? <p className="type-caption text-muted-foreground">{role}</p> : null}
+        </div>
+      </div>
+      {line ? (
+        <blockquote className="border-t border-border pt-3.5">
+          <p className="border-l-2 border-brand/45 pl-3.5 text-sm leading-relaxed text-pretty text-foreground">
+            {line}
+          </p>
+        </blockquote>
+      ) : null}
+    </aside>
+  );
+}
+
+/** Common misconception struck through to reveal the historical record below once when entering view. */
+export function MythView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const belief = readText(props["belief"]);
+  const record = readText(props["record"]);
+  const source = readText(props["source"]);
+  const { ref, seen } = useView();
+
+  if (!belief && !record) {
+    return null;
+  }
+
+  const struck = record !== undefined && seen;
+
+  return (
+    <section
+      ref={ref}
+      className="flex flex-col gap-4 rounded-4xl bg-card surface-lit p-5 shadow-card"
+    >
+      {belief ? (
+        <div className="flex flex-col gap-1.5">
+          <span className="type-label text-muted-foreground">Common belief</span>
+          <div className="relative">
+            <p
+              className={cn(
+                "text-base leading-relaxed text-pretty transition-colors duration-200",
+                struck ? "text-muted-foreground" : "text-foreground",
+              )}
+            >
+              {belief}
+            </p>
+            <p
+              aria-hidden
+              data-struck={struck ? "true" : "false"}
+              className="pointer-events-none absolute inset-0 text-base leading-relaxed text-pretty text-muted-foreground line-through decoration-brand decoration-2 myth-strike"
+            >
+              {belief}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {record ? (
+        <div
+          data-settled={struck ? "true" : "false"}
+          className="flex myth-record flex-col gap-1.5 border-t border-border pt-4"
+        >
+          <span className="type-label text-brand-text">What the record shows</span>
+          <p className="text-base leading-relaxed text-pretty text-foreground">{record}</p>
+          {source ? <p className="pt-0.5 text-xs text-muted-foreground">{source}</p> : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** One paragraph with its visual under it, so the reader only ever moves down. */
+export function BeatView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const renderNode = useRenderNode();
+  const { index, mode, hasNext, witnessNames } = useContext(BeatSlotContext);
+  const text = readText(props["text"]);
+  const visual = props["visual"];
+  const hasVisual = isRecord(visual);
+  const { ref, seen } = useView();
+
+  if (!text && !hasVisual) {
+    return null;
+  }
+
+  const content = (
+    <div className="flex flex-col gap-5">
+      {text ? (
+        <p className="text-base leading-relaxed text-pretty text-foreground">
+          <HighlightedText text={text} needles={mode === "person" ? witnessNames : emptyNames} />
+        </p>
+      ) : null}
+      {hasVisual ? renderNode(visual) : null}
+    </div>
+  );
+
+  if (mode === "story") {
+    return (
+      <div
+        ref={ref}
+        data-seen={seen}
+        className={hasNext ? "relative pb-10 pl-7 sm:pl-8" : "relative pl-7 sm:pl-8"}
+      >
+        <span aria-hidden className="absolute top-2.5 left-0 size-2 rounded-full bg-brand" />
+        {hasNext ? (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-5 -bottom-2 left-1 w-px thread-draw -translate-x-1/2 bg-brand/45"
+          />
+        ) : null}
+        {content}
+      </div>
+    );
+  }
+
+  if (mode === "record" && index > 0) {
+    return <div className="border-t border-border pt-7">{content}</div>;
+  }
+
+  return content;
+}
+
+const beatSlots = ["opening", "middle", "closing"] as const;
+
+/** Root spread layout rendering the answer headline and three-beat narrative in the chosen mode. */
+export function SpreadView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const renderNode = useRenderNode();
+  const title = readText(props["title"]);
+  const era = readText(props["era"]);
+  const rawMode = props["mode"];
+  const mode: AnswerMode =
+    rawMode === "person" || rawMode === "record" || rawMode === "plain" ? rawMode : "story";
+  const witness = props["witness"];
+  const witnessName =
+    isRecord(witness) && isRecord(witness["props"])
+      ? readText(witness["props"]["name"])
+      : undefined;
+  const witnessNames = useMemo(() => extractWitnessNames(witnessName), [witnessName]);
+  const beats = beatSlots.map((slot) => props[slot] ?? null);
+
+  const beatList = beats.map((beat, index) => {
+    const slot = beatSlots[index] ?? "opening";
+    if (!isRecord(beat)) {
+      return null;
+    }
+    const hasNext = index < beats.length - 1 && isRecord(beats[index + 1]);
+    return (
+      <BeatSlotProvider
+        key={slot}
+        index={index}
+        mode={mode}
+        hasNext={hasNext}
+        witnessNames={witnessNames}
+      >
+        {renderNode(beat)}
+      </BeatSlotProvider>
+    );
+  });
+
+  return (
+    <article className="mx-auto flex w-full max-w-xl flex-col gap-8">
+      {title || era ? (
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          {title ? (
+            <h2 className="min-w-0 flex-1 text-xl font-medium tracking-tight text-balance text-foreground sm:text-2xl">
+              {title}
+            </h2>
+          ) : (
+            <span />
+          )}
+          {era ? (
+            <Badge variant="brand" className="mt-1 shrink-0">
+              <span className="tabular-nums">{era}</span>
+            </Badge>
+          ) : null}
+        </header>
+      ) : null}
+
+      {mode === "person" && isRecord(witness) ? renderNode(witness) : null}
+      <div className={mode === "story" ? "flex flex-col" : "flex flex-col gap-10"}>{beatList}</div>
+    </article>
+  );
+}

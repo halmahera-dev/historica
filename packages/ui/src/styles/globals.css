@@ -184,6 +184,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-press: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --default-transition-duration: 160ms;
   --default-transition-timing-function: var(--ease-out);
   --shadow-2xs: 0 0 #0000;
@@ -513,6 +514,18 @@
   }
 }
 
+/* A soft edge above a composer stuck to the bottom, so the answer fades out under it. */
+@utility dock-fade {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: auto 0 100%;
+    height: 2rem;
+    pointer-events: none;
+    background: linear-gradient(to top, var(--background), transparent);
+  }
+}
+
 /* Two icons stacked in one grid cell, each shown in its own theme. next-themes switches
    transitions off while the theme changes, and a layered !important outranks that. */
 @utility theme-icon-light {
@@ -747,6 +760,182 @@
   @media (prefers-reduced-motion: no-preference) {
     animation: wipe-in 600ms var(--ease-out) both;
     animation-delay: calc(200ms + var(--stagger, 0) * 70ms);
+  }
+}
+
+/* A route stroke drawn once along its normalized pathLength="1". */
+@utility route-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: trace 600ms var(--ease-in-out) both;
+  }
+}
+
+/* The two halves of a leg that leaves one edge of the map and comes back on the other. */
+@utility route-draw-out {
+  animation-duration: 300ms;
+  animation-timing-function: linear;
+}
+@utility route-draw-back {
+  animation-duration: 300ms;
+  animation-delay: 300ms;
+  animation-timing-function: linear;
+}
+
+/* The filled part of a timeline's track. */
+@utility track-fill {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: stroke-dashoffset 400ms var(--ease-in-out);
+  }
+}
+
+/* One link of a chain, which keeps its space until the story reaches it. */
+@utility story-step {
+  &[data-reached="false"] {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 300ms var(--ease-out),
+      translate 300ms var(--ease-out);
+
+    &[data-reached="false"] {
+      translate: 0 6px;
+    }
+  }
+}
+
+/* Horizontal bar wipe from left to right, staggered per row. */
+@utility bar-wipe {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wipe-in 420ms var(--ease-out) calc(80ms + var(--stagger, 0) * 55ms) both;
+
+    [data-seen="false"] & {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes grow-up {
+  from {
+    opacity: 0.4;
+    transform: scaleY(0.15);
+  }
+}
+
+/* Vertical silhouette or bar rise from its baseline. */
+@utility grow-up {
+  transform-box: fill-box;
+  transform-origin: bottom;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: grow-up 420ms var(--ease-out) calc(80ms + var(--stagger, 0) * 60ms) both;
+
+    [data-seen="false"] & {
+      animation-play-state: paused;
+    }
+  }
+}
+
+@keyframes thread-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Vertical narrative thread connecting story beats as they stream. */
+@utility thread-draw {
+  transform-origin: top;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: thread-draw 600ms var(--ease-out) both;
+
+    [data-seen="false"] & {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: fade-in 180ms var(--ease-out) both;
+  }
+}
+
+/* Line drawn left to right across a myth belief once when entering view. */
+@utility myth-strike {
+  clip-path: inset(0 100% 0 0);
+
+  &[data-struck="true"] {
+    clip-path: inset(0 0 0 0);
+    transition: clip-path 260ms var(--ease-out);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &[data-struck="true"] {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+}
+
+/* Record explanation settling below the struck belief once when entering view. */
+@utility myth-record {
+  opacity: 0;
+  transform: translateY(6px);
+
+  &[data-settled="true"] {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 240ms var(--ease-out) 140ms,
+      transform 240ms var(--ease-out) 140ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: none;
+
+    &[data-settled="true"] {
+      opacity: 1;
+    }
+  }
+}
+
+/* Sending a first question. The welcome and painting leave as the composer travels down, and the
+   answer arrives as it settles. React names these classes on its ViewTransition boundaries. */
+::view-transition-group(.composer-glide) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-drawer);
+}
+
+::view-transition-old(.stage-leave) {
+  animation: fade-out 140ms var(--ease-out) both;
+}
+
+::view-transition-old(.painting-leave) {
+  animation: fade-out 240ms var(--ease-out) both;
+}
+
+::view-transition-new(.stage-enter) {
+  animation: fade-in 240ms var(--ease-out) 180ms both;
+}
+
+::view-transition-new(.stage-return) {
+  animation: fade-in 240ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.composer-glide) {
+    animation-duration: 0s;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 
