@@ -18,24 +18,38 @@ export interface Playback extends View {
   readonly finish: () => void;
 }
 
+function useSeen(options: IntersectionObserverInit): View {
+  const { rootMargin, threshold } = options;
+  const [seen, setSeen] = useState(false);
+  const ref = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element) return undefined;
+      const observer = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          setSeen(true);
+          observer.disconnect();
+        },
+        { rootMargin, threshold },
+      );
+      observer.observe(element);
+      return () => observer.disconnect();
+    },
+    [rootMargin, threshold],
+  );
+  return { ref, seen };
+}
+
 /** Reports once when an element scrolls into the reading area, or immediately under reduced motion. */
 export function useView(): View {
   const reduced = useReducedMotion();
-  const [inView, setInView] = useState(false);
-  const ref = useCallback((element: HTMLElement | null) => {
-    if (!element) return undefined;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        setInView(true);
-        observer.disconnect();
-      },
-      { rootMargin: "0px 0px -12% 0px", threshold: 0.1 },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, seen: reduced || inView };
+  const { ref, seen } = useSeen({ rootMargin: "0px 0px -12% 0px", threshold: 0.1 });
+  return { ref, seen: reduced || seen };
+}
+
+/** Reports once when an element is within a screen of being visible, in time to prepare it. */
+export function useApproach(): View {
+  return useSeen({ rootMargin: "100% 0px", threshold: 0 });
 }
 
 /**

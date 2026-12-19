@@ -16,7 +16,7 @@ import {
   splitSentences,
   validateOpenUI,
 } from "@workspace/answer/program";
-import { latestQuestion, latestReply, replyTexts } from "@/features/chat/transcript";
+import { hasHeadline, toExchanges } from "@/features/chat/transcript";
 import type { TranscriptMessage } from "@/features/chat/transcript";
 
 const storyProgram = [
@@ -315,71 +315,77 @@ describe("succession depths", () => {
   });
 });
 
-const user = { role: "user", parts: [{ type: "text", text: "Hi" }] };
+function asked(text: string, turnId?: string, status = "complete"): TranscriptMessage {
+  return { role: "user", parts: [{ type: "text", text }], metadata: { status, turnId } };
+}
 
-function assistant(text: string, status?: string, turnId?: string): TranscriptMessage {
+function answered(text: string, turnId?: string, status = "complete"): TranscriptMessage {
   return { role: "assistant", parts: [{ type: "text", text }], metadata: { status, turnId } };
 }
 
-describe("latest reply", () => {
-  it("is the last assistant message's text, and null before it has any", () => {
-    expect(latestReply([user], true)).toBeNull();
-    expect(latestReply([user, assistant("")], true)).toBeNull();
-    expect(latestReply([user, assistant("Rome", "done")], false)).toEqual({
-      text: "Rome",
-      isStreaming: false,
-    });
+const noRepairs: ReadonlySet<string> = new Set();
+
+describe("a conversation", () => {
+  it("keeps every question with its own answer when a follow-up is asked", () => {
+    const exchanges = toExchanges(
+      [
+        asked("Who was Nero?"),
+        answered("An emperor."),
+        asked("When?"),
+        answered("5", "t1", "streaming"),
+      ],
+      noRepairs,
+    );
+    expect(exchanges).toEqual([
+      {
+        id: 0,
+        question: "Who was Nero?",
+        replies: [{ text: "An emperor.", isStreaming: false }],
+      },
+      { id: 1, question: "When?", replies: [{ text: "5", isStreaming: true }] },
+    ]);
   });
 
-  it("keeps streaming while the agent is busy", () => {
-    expect(latestReply([user, assistant("Ro")], true)?.isStreaming).toBe(true);
+  it("shows a follow-up as soon as it is sent, before any answer", () => {
+    const sent = asked("When?", undefined, "submitted");
+    const exchanges = toExchanges(
+      [asked("Who?"), answered("Nero."), sent, answered("")],
+      noRepairs,
+    );
+    expect(exchanges.at(-1)).toEqual({ id: 1, question: "When?", replies: [] });
   });
 
-  it("hides a turn that is under server repair and shows the repaired turn", () => {
-    expect(
-      latestReply([user, assistant("bad prose", "complete", "turn_0")], true, "turn_0"),
-    ).toBeNull();
-    expect(
-      latestReply(
-        [
-          user,
-          assistant("bad prose", "complete", "turn_0"),
-          user,
-          assistant(
-            'root = Spread("Fixed", "story", opening, middle, closing)',
-            "streaming",
-            "turn_1",
-          ),
-        ],
-        true,
-        "turn_0",
-      ),
-    ).toEqual({
-      text: 'root = Spread("Fixed", "story", opening, middle, closing)',
-      isStreaming: true,
-    });
+  it("never shows the repair instruction, and gives its reply to the person's question", () => {
+    const exchanges = toExchanges(
+      [
+        asked("Who was Nero?", "turn_0"),
+        answered("A draft.", "turn_0"),
+        asked("Your previous reply did not pass", "turn_1"),
+        answered("A fix.", "turn_1"),
+      ],
+      new Set(["turn_1"]),
+    );
+    expect(exchanges).toHaveLength(1);
+    expect(exchanges[0]?.question).toBe("Who was Nero?");
+    expect(exchanges[0]?.replies.map(({ text }) => text)).toEqual(["A draft.", "A fix."]);
+  });
+
+  it("leaves out a question that never reached the agent", () => {
+    const unsent = asked("When?", undefined, "failed");
+    expect(toExchanges([asked("Who?"), answered("Nero."), unsent], noRepairs)).toHaveLength(1);
+    expect(toExchanges([unsent], noRepairs)).toEqual([]);
+  });
+
+  it("has no question text when only files were sent", () => {
+    const files: TranscriptMessage = { role: "user", parts: [{ type: "file" }] };
+    expect(toExchanges([files], noRepairs)[0]?.question).toBeNull();
   });
 });
 
-describe("a question that gets no answer", () => {
-  const unsent: TranscriptMessage = { ...user, metadata: { status: "failed" } };
-
-  it("keeps the answer before a draft that failed the gate and its failed redraw", () => {
-    const messages = [user, assistant(storyProgram), user, assistant("Bad prose."), user];
-    expect(lastDrawable(replyTexts(messages))).toBe(storyProgram);
-  });
-
-  it("keeps the answer before a question that never reached the agent", () => {
-    expect(lastDrawable(replyTexts([user, assistant(storyProgram), unsent]))).toBe(storyProgram);
-  });
-
-  it("has nothing to keep for a first question", () => {
-    expect(lastDrawable(replyTexts([unsent]))).toBeUndefined();
-    expect(lastDrawable(replyTexts([user, assistant("Bad prose."), user]))).toBeUndefined();
-  });
-
-  it("reads the retry's answer past the unsent question left at the end", () => {
-    expect(latestReply([user, assistant("Ro"), unsent], true)?.text).toBe("Ro");
+describe("the attempt that gets drawn", () => {
+  it("is the newest one that can be", () => {
+    expect(lastDrawable([storyProgram, "Bad prose."])).toBe(storyProgram);
+    expect(lastDrawable(["Bad prose."])).toBeUndefined();
   });
 });
 
@@ -394,29 +400,20 @@ describe("chat title", () => {
   });
 });
 
-describe("latest question", () => {
-  it("returns the last delivered user prompt and skips failed ones", () => {
-    const failedUser: TranscriptMessage = { ...user, metadata: { status: "failed" } };
-    expect(latestQuestion([user, assistant("Hi"), failedUser])).toBe("Hi");
-    expect(latestQuestion([assistant("Hi")])).toBeNull();
+describe("when an answer replaces the wait", () => {
+  it("waits for the whole headline while the reply streams", () => {
+    expect(hasHeadline({ text: 'root = Spread("Rome fell slo', isStreaming: true })).toBe(false);
+    expect(hasHeadline({ text: 'root = Spread("Rome fell slowly"', isStreaming: true })).toBe(true);
   });
 
-  it("skips internal openui-repair hook instructions", () => {
-    const realQuestion: TranscriptMessage = {
-      role: "user",
-      parts: [{ type: "text", text: "What did the Holy Roman Empire smell like?" }],
-    };
-    const repairMessage: TranscriptMessage = {
-      role: "user",
-      parts: [
-        {
-          type: "text",
-          text: "Your previous reply did not pass Historica's OpenUI validation:\n- Missing digit",
-        },
-      ],
-    };
-    expect(latestQuestion([realQuestion, assistant("Bad"), repairMessage, assistant("Good")])).toBe(
-      "What did the Holy Roman Empire smell like?",
+  it("reads past a quote inside the headline", () => {
+    expect(hasHeadline({ text: 'root = Spread("The \\"Iron', isStreaming: true })).toBe(false);
+    expect(hasHeadline({ text: 'root = Spread("The \\"Iron\\" Duke", ', isStreaming: true })).toBe(
+      true,
     );
+  });
+
+  it("stops waiting once the reply ends, even without a headline", () => {
+    expect(hasHeadline({ text: "Sorry, no.", isStreaming: false })).toBe(true);
   });
 });

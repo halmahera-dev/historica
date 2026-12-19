@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ClientError } from "eve/client";
-import { latestData } from "eve/events";
+import { activeTurn, deliveries, latestData } from "eve/events";
 import { useEveAgent } from "eve/react";
 import {
   lazy,
@@ -15,17 +15,18 @@ import {
   ViewTransition,
 } from "react";
 
-import type * as AnswerModule from "@/features/answer/answer";
 import { isTyping } from "@/components/theme";
 import { useAccount } from "@/features/auth/account";
 import { showChatAddress } from "@/features/chat/address";
 import { toMessage } from "@/features/chat/attachments";
 import { dropDraft, keepDraft, useKeptDraft } from "@/features/chat/draft";
 import { useSetStarted } from "@/features/chat/horizon";
+import { loadConversation } from "@/features/chat/load-conversation";
 import { TimeTravel } from "@/features/chat/time-travel";
 import type { Trip } from "@/features/chat/time-travel";
-import { latestQuestion, latestReply, replyTexts } from "@/features/chat/transcript";
-import type { Reply } from "@/features/chat/transcript";
+import { hasHeadline, toExchanges } from "@/features/chat/transcript";
+import type { Exchange } from "@/features/chat/transcript";
+import { recallTranscript, rememberTranscript } from "@/features/chat/transcript-cache";
 
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 import { Composer } from "@workspace/ui/components/composer";
@@ -47,8 +48,7 @@ export interface Example {
   readonly preview: ReactNode;
 }
 
-const loadAnswer = async (): Promise<typeof AnswerModule> => import("@/features/answer/answer");
-const Answer = lazy(async () => ({ default: (await loadAnswer()).Answer }));
+const Conversation = lazy(async () => ({ default: (await loadConversation()).Conversation }));
 const SignInDialog = lazy(async () => ({
   default: (await import("@/features/auth/sign-in-dialog")).SignInDialog,
 }));
@@ -87,24 +87,16 @@ function ExampleCard({
 }
 
 function Trail({
+  exchanges,
   trip,
-  question,
-  reply,
-  replies,
-  failed,
   opening,
   lost,
-  onArrive,
   onFollowUp,
 }: {
-  readonly trip: Trip;
-  readonly question: string | null;
-  readonly reply: Reply | null;
-  readonly replies: readonly string[];
-  readonly failed: boolean;
+  readonly exchanges: readonly Exchange[];
+  readonly trip: Trip | null;
   readonly opening: boolean;
   readonly lost: boolean;
-  readonly onArrive: () => void;
   readonly onFollowUp: (prompt: string) => void;
 }): ReactNode {
   if (lost) {
@@ -117,31 +109,24 @@ function Trail({
       </Alert>
     );
   }
-  if (trip.status === "arrived" && (failed || reply)) {
+  const spinner = <Spinner className="m-auto size-6" />;
+  if (opening) return spinner;
+  if (trip && exchanges.length < 2 && !exchanges[0]?.replies.some(hasHeadline)) {
     return (
-      <Suspense fallback={null}>
-        <Answer
-          question={question}
-          replies={replies}
-          isStreaming={!failed && !!reply?.isStreaming}
-          failed={failed}
-          onFollowUp={onFollowUp}
-        />
-      </Suspense>
+      <div className="my-auto">
+        <TimeTravel year={trip.year} />
+      </div>
     );
   }
   return (
-    <div className="my-auto">
-      {opening ? (
-        <Spinner className="mx-auto size-6" />
-      ) : (
-        <TimeTravel trip={trip} onArrive={onArrive} />
-      )}
-    </div>
+    <Suspense fallback={spinner}>
+      <Conversation exchanges={exchanges} trip={trip} onFollowUp={onFollowUp} />
+    </Suspense>
   );
 }
 
-const settled: Trip = { status: "arrived", year: null };
+const settled: Trip = { year: null };
+const repairHook = "openui-repair";
 const noExamples: readonly Example[] = [];
 
 /**
@@ -168,31 +153,61 @@ export function Starter({
     chatId === undefined ? "pending" : "answered",
   );
   const [signIn, setSignIn] = useState<"unasked" | "open" | "closed">("unasked");
+  const [caughtUp, setCaughtUp] = useState(chatId === undefined);
   const setStarted = useSetStarted();
+  const warmed = useRef(false);
   const sent = useRef<{ readonly text: string; readonly files: readonly File[] } | null>(null);
+  const [recalled] = useState(() =>
+    account && chatId !== undefined ? recallTranscript(account.id, chatId) : undefined,
+  );
   const agent = useEveAgent({
     ...(chatId === undefined
       ? {}
-      : { initialSession: { sessionId: chatId, streamIndex: 0 }, resume: true }),
+      : {
+          initialSession: { sessionId: chatId, streamIndex: 0 },
+          initialEvents: recalled ?? [],
+          resume: true,
+        }),
     onError: () => {
       if (sent.current) giveBack(sent.current.text, sent.current.files);
     },
   });
   const broken = agent.error !== undefined && agent.status !== "resuming";
-  const repair = latestData<RepairData>(agent.view, "openui-repair");
-  const repairingTurnId = repair?.status === "repairing" && !broken ? repair.turnId : undefined;
-  const asking = agent.status !== "idle" || repairingTurnId !== undefined;
-  const reply = latestReply(agent.messages, asking, repairingTurnId);
-  const undelivered = outcome === "undelivered";
-  const failed =
-    undelivered ||
-    (!reply && (outcome === "failed" || (outcome === "answered" && (!asking || broken))));
+  const hasNews = agent.events.length > (recalled?.length ?? 0);
+  if (!caughtUp && !agent.error && (agent.status === "idle" || hasNews)) setCaughtUp(true);
+  const repair = latestData<RepairData>(agent.view, repairHook);
+  const repairing = repair?.status === "repairing" && !broken;
+  const asking = agent.status !== "idle" || repairing;
+  const answering = agent.status === "busy" || repairing || activeTurn(agent.view) !== undefined;
+  const working = outcome === "pending" || (outcome === "answered" && answering && !broken);
+  const repairTurnIds = new Set<string>();
+  for (const { source, turnId } of deliveries(agent.view)) {
+    if (turnId !== undefined && source && "hook" in source && source.hook === repairHook) {
+      repairTurnIds.add(turnId);
+    }
+  }
+  const received = toExchanges(agent.messages, repairTurnIds);
+  const exchanges =
+    outcome === "undelivered"
+      ? [...received, { id: received.length, question: null, replies: [] }]
+      : received;
 
-  const startedId = chatId === undefined && reply ? agent.session?.sessionId : undefined;
+  const hasReply = received.some(({ replies }) => replies.length > 0);
+  const startedId = chatId === undefined && hasReply ? agent.session?.sessionId : undefined;
 
   useEffect(() => {
     if (startedId !== undefined) showChatAddress(startedId);
   }, [startedId]);
+
+  const accountId = account?.id;
+  const sessionId = agent.session?.sessionId;
+  const { events, status } = agent;
+
+  useEffect(() => {
+    if (accountId !== undefined && sessionId && status === "idle" && events.length > 0) {
+      rememberTranscript(accountId, sessionId, events);
+    }
+  }, [accountId, sessionId, status, events]);
 
   useEffect(() => {
     if (!account && typed !== null) keepDraft(typed);
@@ -208,6 +223,15 @@ export function Starter({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  const write = (text: string): void => {
+    setDraft(text);
+    if (!account || text === "" || warmed.current) return;
+    warmed.current = true;
+    agent.prewarm().catch((error: unknown) => {
+      console.warn("Couldn't prepare the agent ahead of time.", error);
+    });
+  };
 
   const giveBack = (text: string, attached: readonly File[]): void => {
     setDraft((current) => current || text);
@@ -229,10 +253,13 @@ export function Starter({
       setOutcome("answered");
     } catch (error) {
       if (ClientError.is(error) && error.status === 401) {
-        startTransition(() => {
-          setStarted(false);
-          setTrip(chatId === undefined ? null : settled);
-        });
+        if (received.length === 0) {
+          startTransition(() => {
+            setStarted(false);
+            setTrip(null);
+          });
+        }
+        setOutcome("answered");
         setDraft(text);
         setFiles(attached);
         keepDraft(text);
@@ -245,7 +272,7 @@ export function Starter({
   };
 
   const submitPrompt = (rawText: string, attached: readonly File[]): void => {
-    if (asking || trip?.status === "traveling") return;
+    if (asking) return;
     const text = rawText.trim();
     if (!text && attached.length === 0) return;
     if (!account) {
@@ -256,11 +283,11 @@ export function Starter({
     }
     const asked = examples.find((example) => example.prompt === text);
     dropDraft();
-    void loadAnswer();
+    void loadConversation();
     startTransition(() => {
       setStarted(true);
       setOutcome("pending");
-      setTrip({ status: "traveling", year: asked?.year ?? null });
+      setTrip({ year: asked?.year ?? null });
     });
     void ask(text, attached);
     setDraft("");
@@ -276,7 +303,7 @@ export function Starter({
   };
 
   const pick = (prompt: string): void => {
-    setDraft(prompt);
+    write(prompt);
     textarea.current?.focus();
   };
 
@@ -295,14 +322,10 @@ export function Starter({
           <ViewTransition key="answer" default="none" enter="stage-enter">
             <div className="flex flex-1 flex-col pb-8">
               <Trail
-                trip={trip}
-                question={latestQuestion(agent.messages)}
-                reply={reply}
-                replies={replyTexts(agent.messages)}
-                failed={failed}
-                opening={agent.status === "resuming"}
-                lost={chatId !== undefined && broken && agent.events.length === 0}
-                onArrive={() => setTrip({ ...trip, status: "arrived" })}
+                exchanges={exchanges}
+                trip={working ? trip : null}
+                opening={agent.status === "resuming" && recalled === undefined}
+                lost={!caughtUp && broken}
                 onFollowUp={followUp}
               />
             </div>
@@ -326,7 +349,7 @@ export function Starter({
                 placeholder="Show me..."
                 suggestions={daydreams}
                 value={draft}
-                onValueChange={setDraft}
+                onValueChange={write}
                 files={files}
                 onFilesChange={setFiles}
                 onSubmit={send}

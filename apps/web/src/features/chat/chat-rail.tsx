@@ -32,10 +32,12 @@ function ChatList({
   chats,
   emptyNote,
   onPick,
+  onChatIntent,
 }: {
   readonly chats: readonly ChatSummary[];
   readonly emptyNote: string;
   readonly onPick: () => void;
+  readonly onChatIntent: ((chat: ChatSummary) => void) | undefined;
 }): ReactNode {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [canScrollDown, setCanScrollDown] = useState(false);
@@ -71,7 +73,10 @@ function ChatList({
             <li key={chat.id}>
               <Link
                 href={chat.href}
+                prefetch={false}
                 onClick={onPick}
+                onPointerEnter={() => onChatIntent?.(chat)}
+                onFocus={() => onChatIntent?.(chat)}
                 className="flex pressable flex-col gap-0.5 rounded-2xl px-3 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
               >
                 <span className="truncate text-sm font-medium text-foreground">{chat.title}</span>
@@ -119,12 +124,16 @@ function ChatList({
   );
 }
 
-/** The floating navigation: start a new chat, or open a past one. */
+/**
+ * The floating navigation: start a new chat, or open a past one. An intent callback runs when the
+ * person reaches for the list or for a chat, before they open it.
+ */
 export function ChatRail({
   className,
   chats,
   emptyNote = "No chats yet. The questions you ask will show up here.",
-  onHistoryOpen,
+  onHistoryIntent,
+  onChatIntent,
   onNewChat,
   children,
 }: {
@@ -132,7 +141,8 @@ export function ChatRail({
   readonly className?: string;
   readonly chats: readonly ChatSummary[];
   readonly emptyNote?: string;
-  readonly onHistoryOpen?: () => void;
+  readonly onHistoryIntent?: () => void;
+  readonly onChatIntent?: (chat: ChatSummary) => void;
   readonly onNewChat: () => void;
 }): ReactNode {
   const router = useRouter();
@@ -154,10 +164,18 @@ export function ChatRail({
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (next) onHistoryOpen?.();
+          if (next) onHistoryIntent?.();
         }}
       >
-        <PopoverTrigger render={<RailButton tooltip="Chat history" />}>
+        <PopoverTrigger
+          render={
+            <RailButton
+              tooltip="Chat history"
+              onPointerEnter={onHistoryIntent}
+              onFocus={onHistoryIntent}
+            />
+          }
+        >
           <HugeiconsIcon icon={HistoryIcon} strokeWidth={1.8} />
         </PopoverTrigger>
         <PopoverContent
@@ -169,7 +187,12 @@ export function ChatRail({
           className="flex flex-col overflow-hidden"
         >
           <PopoverTitle className="shrink-0">Chats</PopoverTitle>
-          <ChatList chats={chats} emptyNote={emptyNote} onPick={() => setOpen(false)} />
+          <ChatList
+            chats={chats}
+            emptyNote={emptyNote}
+            onPick={() => setOpen(false)}
+            onChatIntent={onChatIntent}
+          />
         </PopoverContent>
       </Popover>
       {children}

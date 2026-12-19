@@ -526,6 +526,11 @@
   }
 }
 
+/* Enough height for the newest question to scroll to the top, above a composer stuck to the bottom. */
+@utility min-h-turn {
+  min-height: calc(100dvh - 12rem);
+}
+
 /* Two icons stacked in one grid cell, each shown in its own theme. next-themes switches
    transitions off while the theme changes, and a layered !important outranks that. */
 @utility theme-icon-light {

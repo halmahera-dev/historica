@@ -1,18 +1,24 @@
-/** The part of an agent message that a reply is read from. */
+/** The part of an agent message that a conversation is read from. */
 export interface TranscriptMessage {
   readonly role: string;
   readonly parts: readonly { readonly type: string; readonly text?: string }[];
   readonly metadata?: { readonly status?: string; readonly turnId?: string };
 }
 
-/** The agent's reply to the latest question, so far. */
+/** One attempt by the agent at answering, so far. */
 export interface Reply {
   readonly text: string;
   readonly isStreaming: boolean;
 }
 
-function isDelivered(message: TranscriptMessage): boolean {
-  return message.metadata?.status !== "failed";
+/**
+ * A question and every attempt at its answer, oldest first. Repairs add attempts. The question is
+ * `null` when only files were sent.
+ */
+export interface Exchange {
+  readonly id: number;
+  readonly question: string | null;
+  readonly replies: readonly Reply[];
 }
 
 function textOf(message: TranscriptMessage): string {
@@ -22,40 +28,35 @@ function textOf(message: TranscriptMessage): string {
     .join("");
 }
 
-/** The text of the last message when the agent wrote it, or `null` while it has none or is being repaired. */
-export function latestReply(
+/**
+ * The conversation as questions and their answers. Questions that never reached the agent are left
+ * out. The turns in `repairTurnIds` were started by the server to fix an answer, so their replies
+ * belong to the question before them.
+ */
+export function toExchanges(
   messages: readonly TranscriptMessage[],
-  isBusy: boolean,
-  repairedTurnId?: string,
-): Reply | null {
-  const last = messages.findLast(isDelivered);
-  if (last?.role !== "assistant") return null;
-  if (repairedTurnId !== undefined && last.metadata?.turnId === repairedTurnId) {
-    return null;
+  repairTurnIds: ReadonlySet<string>,
+): readonly Exchange[] {
+  const exchanges: Exchange[] = [];
+  for (const message of messages) {
+    const { status, turnId } = message.metadata ?? {};
+    if (status === "failed") continue;
+    const text = textOf(message);
+    const current = exchanges.at(-1);
+    if (message.role === "user") {
+      if (turnId !== undefined && repairTurnIds.has(turnId)) continue;
+      exchanges.push({ id: exchanges.length, question: text.trim() || null, replies: [] });
+    } else if (text !== "" && current) {
+      const reply = { text, isStreaming: status === "streaming" };
+      exchanges[current.id] = { ...current, replies: [...current.replies, reply] };
+    }
   }
-
-  const text = textOf(last);
-  if (text === "") return null;
-
-  return { text, isStreaming: isBusy || last.metadata?.status === "streaming" };
+  return exchanges;
 }
 
-const repairPromptPrefix = "Your previous reply did not pass Historica's OpenUI validation:";
+const headlinePattern = /Spread\(\s*"(?:[^"\\]|\\.)+"/;
 
-/** The text of the last delivered real user prompt (skipping internal repair instructions), or `null` when none exists yet. */
-export function latestQuestion(messages: readonly TranscriptMessage[]): string | null {
-  const lastUser = messages.findLast((message) => {
-    if (message.role !== "user" || !isDelivered(message)) return false;
-    const text = textOf(message).trim();
-    return text !== "" && !text.startsWith(repairPromptPrefix);
-  });
-  return lastUser ? textOf(lastUser).trim() : null;
-}
-
-/** Every reply the agent has written, oldest first. */
-export function replyTexts(messages: readonly TranscriptMessage[]): readonly string[] {
-  return messages
-    .filter((message) => message.role === "assistant" && isDelivered(message))
-    .map(textOf)
-    .filter((text) => text !== "");
+/** Whether a reply has reached its headline, the first thing an answer draws. */
+export function hasHeadline({ text, isStreaming }: Reply): boolean {
+  return !isStreaming || headlinePattern.test(text);
 }

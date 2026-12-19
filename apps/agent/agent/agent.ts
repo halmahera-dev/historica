@@ -5,6 +5,7 @@ import { defineDynamic } from "eve/models";
 import { anthropic } from "eve/models/anthropic";
 
 export default defineAgent({
+  defaultTools: false,
   limits: { sessionTimeoutMs: false },
   experimental: { workflow: { retention: "default" } },
   model: defineDynamic(() => {

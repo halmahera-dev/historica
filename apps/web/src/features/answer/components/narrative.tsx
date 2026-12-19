@@ -33,14 +33,16 @@ interface BeatSlotContextValue {
 
 const emptyNames: readonly string[] = [];
 
-const FollowUpContext = createContext<((prompt: string) => void) | undefined>(undefined);
+type SelectFollowUp = ((prompt: string) => void) | null;
 
-/** Provides a click handler so Spread follow-up pills can submit the next question directly. */
+const FollowUpContext = createContext<SelectFollowUp | undefined>(undefined);
+
+/** Lets Spread follow-up pills submit the next question directly. `null` hides the pills. */
 export function FollowUpProvider({
   onSelect,
   children,
 }: {
-  readonly onSelect?: (prompt: string) => void;
+  readonly onSelect?: SelectFollowUp;
   readonly children: ReactNode;
 }): ReactNode {
   return <FollowUpContext.Provider value={onSelect}>{children}</FollowUpContext.Provider>;
@@ -689,7 +691,7 @@ export function SpreadView({ props }: { readonly props: Record<string, unknown> 
       {mode === "person" && isRecord(witness) ? renderNode(witness) : null}
       <div className={mode === "story" ? "flex flex-col" : "flex flex-col gap-10"}>{beatList}</div>
 
-      {followUps.length > 0 && mode !== "plain" ? (
+      {onFollowUp !== null && followUps.length > 0 && mode !== "plain" ? (
         <nav
           aria-label="Follow-up questions"
           className="flex flex-col gap-2 border-t border-border pt-6"

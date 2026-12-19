@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** One trip to the past. A `null` year means Saga does not know where the answer is yet. */
-export type Trip =
-  | { readonly status: "traveling"; readonly year: number | null }
-  | { readonly status: "arrived"; readonly year: number | null };
+export interface Trip {
+  readonly year: number | null;
+}
 
 const durationMs = 2400;
 const yearsRolledWithoutDestination = 600;
@@ -46,23 +46,11 @@ function travel(
 }
 
 /** The wait for an answer: the hourglass turns over while the year rolls back to it. */
-export function TimeTravel({
-  trip,
-  onArrive,
-}: {
-  readonly trip: Trip;
-  readonly onArrive: () => void;
-}): ReactNode {
+export function TimeTravel({ year }: Trip): ReactNode {
   const counter = useRef<HTMLParagraphElement>(null);
-  const arrive = useEffectEvent(onArrive);
-  const { status, year } = trip;
+  const [traveling, setTraveling] = useState(true);
 
-  useEffect(() => {
-    const stop = status === "traveling" ? travel(year, counter.current, () => arrive()) : null;
-    return () => stop?.();
-  }, [status, year]);
-
-  const traveling = status === "traveling";
+  useEffect(() => travel(year, counter.current, () => setTraveling(false)), [year]);
 
   return (
     <div className="flex min-h-48 flex-col items-center justify-center text-center">

@@ -2,13 +2,13 @@
 
 import type { ReactNode } from "react";
 
-import { lazy, Suspense, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
 import type { MapCanvasPoint } from "./map-canvas";
-import { usePlayback } from "./playback";
+import { useApproach, usePlayback } from "./playback";
 import {
   DetailBar,
   VisualPanel,
@@ -82,15 +82,16 @@ function parseWorldPin(raw: unknown): WorldPinItem | null {
   };
 }
 
-function emptySubscribe(): () => void {
-  return () => undefined;
-}
-
-function useCanMountMap(): boolean {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
+function MapSlot({
+  fallback,
+  children,
+}: {
+  readonly fallback: ReactNode;
+  readonly children: ReactNode;
+}): ReactNode {
+  const { ref, seen } = useApproach();
+  return (
+    <div ref={ref}>{seen ? <Suspense fallback={fallback}>{children}</Suspense> : fallback}</div>
   );
 }
 
@@ -282,7 +283,6 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
   const closedLoop = readBoolean(props["closedLoop"]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
-  const mounted = useCanMountMap();
 
   const legs = useMemo(() => buildRouteLegs(stops, closedLoop), [stops, closedLoop]);
   const playback = usePlayback(legs.length * 2 + 1, legMs);
@@ -332,8 +332,10 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
         ) : null
       }
     >
-      {mounted && !mapUnavailable ? (
-        <Suspense fallback={fallback}>
+      {mapUnavailable ? (
+        fallback
+      ) : (
+        <MapSlot fallback={fallback}>
           <LazyMapCanvas
             ariaLabel={title ?? "Historical route map"}
             points={mapPoints}
@@ -343,9 +345,7 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
             onSelect={pick}
             onUnavailable={() => setMapUnavailable(true)}
           />
-        </Suspense>
-      ) : (
-        fallback
+        </MapSlot>
       )}
 
       {activeStop ? (
@@ -395,7 +395,6 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
   const pins = useMemo(() => readArray(props["pins"], parseWorldPin), [props]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
-  const mounted = useCanMountMap();
 
   const defaultIndex = Math.max(
     0,
@@ -434,17 +433,17 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
         ) : null
       }
     >
-      {mounted && !mapUnavailable ? (
-        <Suspense fallback={fallback}>
+      {mapUnavailable ? (
+        fallback
+      ) : (
+        <MapSlot fallback={fallback}>
           <LazyMapCanvas
             ariaLabel={title ?? "World locator map"}
             points={mapPoints}
             onSelect={setSelectedIndex}
             onUnavailable={() => setMapUnavailable(true)}
           />
-        </Suspense>
-      ) : (
-        fallback
+        </MapSlot>
       )}
 
       {activePin ? (

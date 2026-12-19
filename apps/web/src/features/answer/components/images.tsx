@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+import { useIsStreaming } from "@openuidev/react-lang";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -26,6 +27,7 @@ const imageResponseSchema = z.object({
 });
 
 const imageCache = new Map<string, ResolvedImage | null>();
+const typingPauseMs = 350;
 
 async function fetchResolvedImage(
   query: string,
@@ -47,6 +49,7 @@ type ImageState =
 
 function useResolvedImage(rawQuery: string | undefined): ImageState {
   const query = rawQuery?.trim() ?? "";
+  const pauseMs = useIsStreaming() ? typingPauseMs : 0;
   const [result, setResult] = useState<{
     readonly query: string;
     readonly image: ResolvedImage | null;
@@ -68,13 +71,13 @@ function useResolvedImage(rawQuery: string | undefined): ImageState {
             setResult({ query, image: null });
           }
         });
-    }, 350);
+    }, pauseMs);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, pauseMs]);
 
   if (query.length < 2) {
     return { status: "idle" };
@@ -128,6 +131,8 @@ function ImageFrame({
       <img
         src={state.image.url}
         alt={alt}
+        width={state.image.width}
+        height={state.image.height}
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"

@@ -14,7 +14,6 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { TimeTravel } from "@/features/chat/time-travel";
-import type { Trip } from "@/features/chat/time-travel";
 import { ColorPair } from "@/features/design-system/color-pair";
 import { Block, Frame, Row, Section } from "@/features/design-system/parts";
 
@@ -220,12 +219,6 @@ const elevations = [
 
 const icons = [Cursor02Icon, Search01Icon, FilterIcon, Cancel01Icon, Sun03Icon, Moon02Icon];
 
-function TimeTravelDemo(): ReactNode {
-  const [trip, setTrip] = useState<Trip>({ status: "traveling", year: 1519 });
-
-  return <TimeTravel trip={trip} onArrive={() => setTrip({ ...trip, status: "arrived" })} />;
-}
-
 function Motion(): ReactNode {
   const [run, setRun] = useState(0);
 
@@ -253,7 +246,7 @@ function Motion(): ReactNode {
             <p className="text-xs text-muted-foreground">
               2.4s. The wait for an answer. The hourglass turns over and the year rolls back.
             </p>
-            <TimeTravelDemo />
+            <TimeTravel year={1519} />
           </div>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setRun(run + 1)}>
