@@ -7,11 +7,11 @@
     "#evals/*": "./evals/*"
   },
   "scripts": {
-    "build": "eve build",
-    "dev": "eve dev --no-ui",
-    "dev:tui": "eve dev",
-    "eval": "eve eval",
-    "start": "eve start",
+    "build": "bun --env-file=../../.env.local run eve build",
+    "dev": "bun --env-file=../../.env.local run eve dev --no-ui",
+    "dev:tui": "bun --env-file=../../.env.local run eve dev",
+    "eval": "bun --env-file=../../.env.local run eve eval",
+    "start": "bun --env-file=../../.env.local run eve start",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

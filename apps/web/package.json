@@ -4,10 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "db:migrate": "bun scripts/migrate.ts",
-    "build": "next build",
-    "start": "next start --port 3000",
+    "dev": "bun --env-file=../../.env.local run next dev --port 3000",
+    "db:migrate": "bun --env-file=../../.env.local scripts/migrate.ts",
+    "build": "bun --env-file=../../.env.local run next build",
+    "start": "bun --env-file=../../.env.local run next start --port 3000",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run --passWithNoTests"
   },

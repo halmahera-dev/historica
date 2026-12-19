@@ -9,8 +9,12 @@ A history-themed entry for [Burn The Chat](https://burnthechat.com), the OpenUI 
 You need Bun 1.3 and Node 24.
 
 1. Run `bun install`.
-2. Put `OPENROUTER_API_KEY` in `apps/web/.env.local` and `apps/agent/.env.local`.
-3. Run `bun run dev`, and open `http://localhost:3000`.
+2. Run `cp .env.example .env.local`. Both apps read this one file at the repository root.
+3. Fill in the database and auth values with the [Neon CLI](https://neon.com/docs/reference/neon-cli). Sign in with `neon auth`, then run `neon env pull --project-id <project-id> --branch <your-branch> --file .env.local`. Use your own development branch, not `production`.
+4. Add `NEON_AUTH_COOKIE_SECRET` and a model key. [`.env.example`](.env.example) says how.
+5. Run `bun run dev`, and open `http://localhost:3000`.
+
+Restart `bun run dev` after you edit `.env.local`.
 
 Run `bun run check` before you commit. It runs the type check, oxlint, oxfmt, and the tests.
 
