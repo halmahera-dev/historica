@@ -33,7 +33,7 @@ export function AppShell({
         <Link
           href="/"
           onClick={startNewChat}
-          className="fixed top-3 right-3 z-10 inline-flex h-11 pressable items-center gap-2.5 rounded-full px-2.5 text-sm font-medium text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 md:top-4 md:right-auto md:left-4 md:h-auto md:py-1.5"
+          className="fixed top-3 right-3 z-10 inline-flex h-14 pressable items-center gap-2.5 rounded-full px-2.5 text-sm font-medium text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 md:top-4 md:right-auto md:left-4 md:h-auto md:py-1.5"
         >
           <img
             src="/historica.svg"
