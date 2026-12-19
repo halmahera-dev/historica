@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 
 import { currentAccount } from "@/features/auth/server";
 import { SignInButton } from "@/features/auth/sign-in-button";
-import { hasChat } from "@/features/chat/history";
+import { hasChat } from "@workspace/db/chat";
 import { Starter } from "@/features/chat/starter";
 
 /** A past chat, reopened by its owner. */

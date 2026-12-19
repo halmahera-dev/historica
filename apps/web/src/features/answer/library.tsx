@@ -23,7 +23,7 @@ import {
   WitnessView,
 } from "@/features/answer/components/narrative";
 import { SeriesChartView } from "@/features/answer/components/series";
-import { componentMetadata } from "@/features/answer/spec";
+import { componentMetadata } from "@workspace/answer/spec";
 
 const beatComponent = defineComponent({
   ...componentMetadata.Beat,

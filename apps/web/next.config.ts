@@ -4,7 +4,7 @@ import { withEve } from "eve/next";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  transpilePackages: ["@workspace/ui"],
+  transpilePackages: ["@workspace/answer", "@workspace/db", "@workspace/ui"],
 };
 
 export default withEve(nextConfig, { eveRoot: "../agent" });

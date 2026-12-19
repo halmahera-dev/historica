@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Renderer } from "@openuidev/react-lang";
 
 import { sagaLibrary } from "@/features/answer/library";
-import { lastDrawable } from "@/features/answer/program";
+import { lastDrawable } from "@workspace/answer/program";
 
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 

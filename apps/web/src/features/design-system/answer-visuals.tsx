@@ -21,7 +21,7 @@ import {
 } from "@/features/answer/components/narrative";
 import { SeriesChartView } from "@/features/answer/components/series";
 import { sagaLibrary } from "@/features/answer/library";
-import { examplePrograms } from "@/features/answer/spec";
+import { examplePrograms } from "@workspace/answer/examples";
 import { Block, Section } from "@/features/design-system/parts";
 
 function Column({ children }: { readonly children: ReactNode }): ReactNode {

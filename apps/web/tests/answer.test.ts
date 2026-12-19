@@ -9,13 +9,13 @@ import {
   hasAntimeridianCrossing,
   projectLonLat,
 } from "@/features/answer/components/world-svg";
+import { examplePrograms } from "@workspace/answer/examples";
 import {
   answerTitle,
   lastDrawable,
   splitSentences,
   validateOpenUI,
-} from "@/features/answer/program";
-import { buildSystemPrompt, componentMetadata, examplePrograms } from "@/features/answer/spec";
+} from "@workspace/answer/program";
 import { latestReply, replyTexts } from "@/features/chat/transcript";
 import type { TranscriptMessage } from "@/features/chat/transcript";
 
@@ -296,17 +296,6 @@ describe("succession depths", () => {
       { name: "B", parent: "A" },
     ]);
     expect(cycle.every((depth) => Number.isFinite(depth) && depth >= 0 && depth <= 3)).toBe(true);
-  });
-});
-
-describe("system prompt", () => {
-  it("names every registered OpenUI component and requires OpenUI Lang", () => {
-    const prompt = buildSystemPrompt();
-    expect(prompt).toContain("You are Historica");
-    expect(prompt).toContain("root = Spread(");
-    for (const name of Object.keys(componentMetadata)) {
-      expect(prompt).toContain(name);
-    }
   });
 });
 

@@ -1,4 +1,4 @@
-import { database } from "../../lib/database";
+import { database } from "./database";
 
 /** A saved chat. The id is the agent's session id, which holds the messages. */
 export interface ChatRecord {

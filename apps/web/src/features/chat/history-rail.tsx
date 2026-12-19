@@ -10,7 +10,7 @@ import { useAccount } from "@/features/auth/account";
 import { loadChats } from "@/features/chat/actions";
 import { ChatRail } from "@/features/chat/chat-rail";
 import type { ChatSummary } from "@/features/chat/chat-rail";
-import type { ChatRecord } from "@/features/chat/history";
+import type { ChatRecord } from "@workspace/db/chat";
 
 function summarize({ id, title, question }: ChatRecord): ChatSummary {
   return {

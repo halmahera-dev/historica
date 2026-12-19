@@ -1,7 +1,7 @@
 import { defineEval } from "eve/evals";
 import { equals } from "eve/evals/expect";
 
-import { validateOpenUI } from "../../web/src/features/answer/program";
+import { validateOpenUI } from "@workspace/answer/program";
 
 interface QuestionCase {
   readonly kind: string;

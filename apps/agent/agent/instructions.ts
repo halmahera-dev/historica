@@ -1,5 +1,5 @@
 import { defineInstructions } from "eve/instructions";
 
-import { buildSystemPrompt } from "../../web/src/features/answer/spec";
+import { buildSystemPrompt } from "./prompt";
 
 export default defineInstructions({ content: buildSystemPrompt() });

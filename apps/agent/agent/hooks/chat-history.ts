@@ -1,8 +1,8 @@
 import { deliveries } from "eve/events";
 import { defineHook } from "eve/hooks";
 
-import { answerTitle } from "../../../web/src/features/answer/program";
-import { recordChat, titleChat } from "../../../web/src/features/chat/history";
+import { answerTitle } from "@workspace/answer/program";
+import { recordChat, titleChat } from "@workspace/db/chat";
 import { replyText } from "../lib/reply-text";
 
 function ownerId(

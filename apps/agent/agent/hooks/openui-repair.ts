@@ -2,7 +2,7 @@ import { defineState } from "eve/context";
 import { deliveries } from "eve/events";
 import { defineHook } from "eve/hooks";
 
-import { validateOpenUI } from "../../../web/src/features/answer/program";
+import { validateOpenUI } from "@workspace/answer/program";
 import { replyText } from "../lib/reply-text";
 
 const maxRepairAttempts = 2;
