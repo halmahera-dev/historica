@@ -21,11 +21,12 @@ import type { TranscriptMessage } from "@/features/chat/transcript";
 
 const storyProgram = [
   `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
-  `opening = Beat("Five ships and about 270 men left Seville in 1519. One ship and 18 men came back three years later.", stats)`,
+  `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
   `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
-  `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
+  `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
   `voyage = RouteMap("The westward track", [{ name: "Seville", lat: 37.39, lon: -5.98, year: "1519" }, { name: "Guam", lat: 13.44, lon: 144.79, year: "1521" }], true)`,
-  `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.")`,
+  `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)`,
+  `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
 ].join("\n");
 
 describe("openui gate", () => {
@@ -41,25 +42,47 @@ describe("openui gate", () => {
   it("accepts every visual component inside a Beat", () => {
     const visuals = [
       `WorldPin("Capitals", [{ name: "Rome", lat: 41.9, lon: 12.5, highlight: true }])`,
-      `Lifespans("Eras", [{ name: "Principate", start: -27, end: 284 }, { name: "Dominate", start: 284, end: 476 }], "Year")`,
-      `Timeline("Turning points", [{ label: "27 BC", title: "Augustus takes power" }])`,
+      `Lifespans("Eras", [{ name: "Principate", start: -27, end: 284, certainty: "approx" }, { name: "Dominate", start: 284, end: 476 }], "Year")`,
+      `Timeline("Turning points", [{ label: "27 BC", title: "Augustus takes power", certainty: "exact" }])`,
+      `PeriodZoom("Titanic night", "20th century", 1900, 2000, "14-15 Apr 1912", 1912, 1913, [{ label: "23:40", title: "Iceberg hit" }, { label: "02:20", title: "Sank", highlight: true }])`,
       `ScaleCompare("Heights", "m", [{ name: "Colosseum", value: 48, silhouette: "building" }, { name: "Person", value: 1.7, silhouette: "person" }])`,
       `ThenVsNow("Population", "150 AD", "1M+", "500 AD", "100k")`,
       `Succession("Julio-Claudians", [{ name: "Augustus", highlight: true }, { name: "Tiberius", parent: "Augustus" }])`,
       `CauseChain("Third century crisis", [{ title: "Succession fights", year: "235 AD", outcome: "Army rule" }])`,
       `QuoteCard("I found Rome a city of bricks and left it a city of marble.", "Augustus", "14 AD")`,
-      `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles")`,
+      `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles", "false")`,
+      `SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
       `SeriesChart("Denarius silver content", "% silver", [{ label: "64 AD", value: 93.5 }, { label: "194 AD", value: 50, highlight: true }, { label: "270 AD", value: 5, highlight: true }])`,
       `ImageCard("RMS Titanic", "RMS Titanic", "Southampton, 1912", "Wikimedia Commons")`,
       `ImagePair("Two ancient sites", "Pompeii", "Pompeii", "Great Pyramid", "Great Pyramid of Giza")`,
     ];
     for (const visual of visuals) {
       const withVisual = storyProgram.replace(
-        `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.")`,
-        `closing = Beat("We usually say Magellan sailed around the world, though he died in 1521 in the Philippines. Juan Sebastian Elcano brought the last ship home to Spain.", v)\nv = ${visual}`,
+        `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
+        `outcome = ${visual}`,
       );
       expect(validateOpenUI(withVisual).errors).toEqual([]);
     }
+  });
+
+  it("rejects a non-plain beat missing a visual", () => {
+    const missingVisual = storyProgram.replace(
+      `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)\noutcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
+      `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.")`,
+    );
+    expect(validateOpenUI(missingVisual).valid).toBe(false);
+    expect(validateOpenUI(missingVisual).drawable).toBe(true);
+  });
+
+  it("rejects duplicate visual component types in one Spread", () => {
+    const duplicateVisual = storyProgram.replace(
+      `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
+      `outcome = StatGrid([{ label: "Lost", value: "252" }])`,
+    );
+    const result = validateOpenUI(duplicateVisual);
+    expect(result.valid).toBe(false);
+    expect(result.drawable).toBe(true);
+    expect(result.errors.some((error) => error.includes("Do not repeat StatGrid"))).toBe(true);
   });
 
   it("rejects a reply missing a beat", () => {
@@ -73,29 +96,23 @@ describe("openui gate", () => {
 
   it("rejects an opening beat with no number", () => {
     const noNumber = storyProgram.replace(
-      `opening = Beat("Five ships and about 270 men left Seville in 1519. One ship and 18 men came back three years later.", stats)`,
-      `opening = Beat("Several ships left Spain long ago. Very few sailors ever made it home.", stats)`,
+      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
+      `opening = Beat("Several ships left Spain long ago, and very few sailors returned.", stats)`,
     );
     expect(validateOpenUI(noNumber).valid).toBe(false);
   });
 
-  it("rejects a one-line paragraph and over-long paragraphs", () => {
-    const oneSentence = storyProgram.replace(
-      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
-      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters.", voyage)`,
+  it("allows 1 to 2 caption sentences and rejects 3 or more", () => {
+    const threeSentences = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
+      `middle = Beat("Spain wanted to reach the Spice Islands quickly. Portugal controlled the route east around Africa. So Magellan proposed sailing west instead.", voyage)`,
     );
-    expect(validateOpenUI(oneSentence).valid).toBe(false);
-
-    const fiveSentences = storyProgram.replace(
-      `middle = Beat("Spain wanted to reach the Spice Islands without crossing Portuguese waters. The fleet sailed southwest across the Atlantic and entered the Pacific in late 1520.", voyage)`,
-      `middle = Beat("Spain wanted to reach the Spice Islands quickly. Portugal already controlled the route east around Africa. So Magellan proposed sailing west instead. The fleet crossed the Atlantic in autumn. They then wintered along the coast of Patagonia.", voyage)`,
-    );
-    expect(validateOpenUI(fiveSentences).valid).toBe(false);
+    expect(validateOpenUI(threeSentences).valid).toBe(false);
   });
 
   it("rejects a 3-word punch sentence", () => {
     const punch = storyProgram.replace(
-      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      "Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.",
       "Elcano finished it.",
     );
     expect(validateOpenUI(punch).valid).toBe(false);
@@ -103,15 +120,14 @@ describe("openui gate", () => {
 
   it("rejects paragraphs and sentences that run long", () => {
     const longSentence = storyProgram.replace(
-      "Juan Sebastian Elcano brought the last ship home to Spain.",
+      "Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.",
       "Juan Sebastian Elcano brought the last ship home to Spain after a long and hungry run across the Indian Ocean, around the Cape of Good Hope, past the Portuguese forts on the coast of Africa, and then up the whole length of the Atlantic to the river at Seville.",
     );
     expect(validateOpenUI(longSentence).valid).toBe(false);
 
-    const longSentenceText = `The crew wrote down ${"every port and every storm ".repeat(6)}they met.`;
     const longBeat = storyProgram.replace(
-      "Juan Sebastian Elcano brought the last ship home to Spain.",
-      Array.from({ length: 3 }, () => longSentenceText).join(" "),
+      "Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.",
+      "Juan Sebastian Elcano took command of the battered Victoria after the battle at Mactan in 1521 with very few healthy sailors left. The surviving crew sailed across the entire Indian Ocean avoiding Portuguese patrols until they finally reached Seville in September 1522 carrying cloves and detailed journals.",
     );
     expect(validateOpenUI(longBeat).valid).toBe(false);
   });
@@ -137,8 +153,8 @@ describe("openui gate", () => {
       expect(validateOpenUI(flashy).valid).toBe(false);
     }
     const excited = storyProgram.replace(
-      "Juan Sebastian Elcano brought the last ship home to Spain.",
-      "Juan Sebastian Elcano brought the last ship home to Spain!",
+      "so Juan Sebastian Elcano brought the last ship home.",
+      "so Juan Sebastian Elcano brought the last ship home!",
     );
     expect(excited).not.toBe(storyProgram);
     expect(validateOpenUI(excited).valid).toBe(false);

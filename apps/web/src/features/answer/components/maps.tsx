@@ -30,6 +30,7 @@ interface RouteStop {
   readonly lon: number;
   readonly year?: string;
   readonly detail?: string;
+  readonly value?: number;
 }
 
 interface WorldPinItem {
@@ -57,6 +58,7 @@ function parseRouteStop(raw: unknown): RouteStop | null {
     lon,
     year: readText(raw["year"]),
     detail: readText(raw["detail"]),
+    value: readNumber(raw["value"]),
   };
 }
 
@@ -111,6 +113,17 @@ function SvgRouteFallback({
   const projectedStops = stops.map((stop) => projectLonLat(stop.lon, stop.lat));
   const viewport = computeMapViewport(projectedStops);
   const scale = viewport.scale;
+  const maxValue = Math.max(
+    0,
+    ...stops.map((stop) => (stop.value !== undefined && stop.value > 0 ? stop.value : 0)),
+  );
+  const strokeWidthFor = (legIndex: number): number => {
+    const value = stops[legIndex]?.value;
+    if (value === undefined || value <= 0 || maxValue <= 0) {
+      return 2.25 * scale;
+    }
+    return (1.8 + (value / maxValue) * 6) * scale;
+  };
 
   return (
     <div className="overflow-hidden rounded-3xl bg-accent p-3">
@@ -146,7 +159,7 @@ function SvgRouteFallback({
                   d={stroke}
                   pathLength={1}
                   stroke="currentColor"
-                  strokeWidth={2.25 * scale}
+                  strokeWidth={strokeWidthFor(leg)}
                   className={cn(
                     "route-draw",
                     strokes.length > 1 && (part === 0 ? "route-draw-out" : "route-draw-back"),
@@ -264,6 +277,7 @@ const legMs = 600;
 /** Route map that sails leg by leg when seen: each leg draws, then its stop lights up. Picking a stop ends the trip. */
 export function RouteMapView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
+  const metricLabel = readText(props["metricLabel"]);
   const stops = useMemo(() => readArray(props["stops"], parseRouteStop), [props]);
   const closedLoop = readBoolean(props["closedLoop"]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -290,6 +304,7 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
         lon: stop.lon,
         accented: index === 0 || index === stops.length - 1,
         active: index === activeIndex,
+        value: stop.value,
       })),
     [stops, activeIndex],
   );
@@ -335,7 +350,11 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
 
       {activeStop ? (
         <DetailBar
-          eyebrow={`Stop ${activeIndex + 1}`}
+          eyebrow={
+            activeStop.value !== undefined && metricLabel
+              ? `${activeStop.value.toLocaleString("en-US")} ${metricLabel}`
+              : `Stop ${activeIndex + 1}`
+          }
           title={activeStop.name}
           note={activeStop.detail}
           meta={activeStop.year}

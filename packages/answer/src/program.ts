@@ -76,8 +76,8 @@ function countWords(sentence: string): number {
     .filter((word) => word.length > 0).length;
 }
 
-const maxBeatWords = 80;
-const maxSentenceWords = 35;
+const maxBeatWords = 45;
+const maxSentenceWords = 30;
 
 function validateBeatText(
   slot: (typeof beatSlots)[number],
@@ -92,13 +92,16 @@ function validateBeatText(
     errors.push("The opening Beat text must include real numbers (at least one digit).");
   }
   const sentences = splitSentences(text);
-  if (sentences.length < 2 || sentences.length > 4) {
-    errors.push(`The ${slot} Beat must have 2 to 4 sentences (got ${sentences.length}).`);
+  const maxSentences = isPlain ? 3 : 2;
+  if (sentences.length < 1 || sentences.length > maxSentences) {
+    errors.push(
+      `The ${slot} Beat must have 1 to ${maxSentences} crisp caption sentences (got ${sentences.length}).`,
+    );
   }
   const beatWords = countWords(text);
   if (beatWords > maxBeatWords) {
     errors.push(
-      `The ${slot} Beat is ${beatWords} words. Keep it under ${maxBeatWords} by cutting detail.`,
+      `The ${slot} Beat is ${beatWords} words. Keep it under ${maxBeatWords} by letting the visual carry the data.`,
     );
   }
   for (const sentence of sentences) {
@@ -135,9 +138,24 @@ function missingParts(root: ParsedElement): string[] {
 
 function writingErrors(root: ParsedElement): string[] {
   const mode = root.props["mode"];
+  const isPlain = mode === "plain";
+  const seenVisuals = new Set<string>();
   const errors = slotsOf(mode).flatMap((slot) => {
     const text = beatText(root, slot);
-    return text === null ? [] : validateBeatText(slot, text, mode === "plain");
+    const beatErrors = text === null ? [] : validateBeatText(slot, text, isPlain);
+    if (!isPlain) {
+      const visual = asElement(asElement(root.props[slot])?.props["visual"]);
+      if (visual === null) {
+        beatErrors.push(`The ${slot} Beat needs a visual component.`);
+      } else if (seenVisuals.has(visual.typeName)) {
+        beatErrors.push(
+          `Do not repeat ${visual.typeName} in the same Spread. Pick a different visual for ${slot}.`,
+        );
+      } else {
+        seenVisuals.add(visual.typeName);
+      }
+    }
+    return beatErrors;
   });
   const closingVisual = asElement(asElement(root.props["closing"])?.props["visual"]);
 

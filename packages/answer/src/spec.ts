@@ -9,12 +9,15 @@ interface ComponentSpec<TSchema extends z.ZodObject = z.ZodObject> {
   readonly props: TSchema;
 }
 
+const certaintySchema = z.enum(["exact", "approx", "disputed"]);
+
 const routeStopSchema = z.object({
   name: z.string(),
   lat: z.number(),
   lon: z.number(),
   year: z.string().optional(),
   detail: z.string().optional(),
+  value: z.number().optional(),
 });
 
 const worldPinSchema = z.object({
@@ -31,6 +34,7 @@ const timelineEventSchema = z.object({
   title: z.string(),
   detail: z.string().optional(),
   highlight: z.boolean().optional(),
+  certainty: certaintySchema.optional(),
 });
 
 const lifespanSchema = z.object({
@@ -39,6 +43,7 @@ const lifespanSchema = z.object({
   end: z.number(),
   label: z.string().optional(),
   highlight: z.boolean().optional(),
+  certainty: certaintySchema.optional(),
 });
 
 const scaleItemSchema = z.object({
@@ -79,14 +84,23 @@ const seriesPointSchema = z.object({
   highlight: z.boolean().optional(),
 });
 
+const splitSegmentSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
 const routeMapSpec = {
   name: "RouteMap",
   description:
-    "Map with an animated route and interactive waypoints, fitted to the stops. Use for voyages, expeditions, migrations, trade routes, or campaigns. Stops use decimal lat (-90..90) and lon (-180..180).",
+    "Map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change. Stops use decimal lat (-90..90) and lon (-180..180).",
   props: z.object({
     title: z.string(),
     stops: z.array(routeStopSchema),
     closedLoop: z.boolean().optional(),
+    metricLabel: z.string().optional(),
   }),
 } satisfies ComponentSpec;
 
@@ -103,9 +117,25 @@ const worldPinSpec = {
 const timelineSpec = {
   name: "Timeline",
   description:
-    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points.",
+    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points. Optional certainty ('exact', 'approx', 'disputed') marks approximate dates with dashed hollow rings.",
   props: z.object({
     title: z.string(),
+    events: z.array(timelineEventSchema),
+  }),
+} satisfies ComponentSpec;
+
+const periodZoomSpec = {
+  name: "PeriodZoom",
+  description:
+    "Macro-to-micro timeline pairing a bird's-eye era bar (macroStart..macroEnd) with a highlighted bracket zooming into a focused turning point (focusStart..focusEnd) and 2 to 4 events.",
+  props: z.object({
+    title: z.string(),
+    macroLabel: z.string(),
+    macroStart: z.number(),
+    macroEnd: z.number(),
+    focusLabel: z.string(),
+    focusStart: z.number(),
+    focusEnd: z.number(),
     events: z.array(timelineEventSchema),
   }),
 } satisfies ComponentSpec;
@@ -113,7 +143,7 @@ const timelineSpec = {
 const lifespansSpec = {
   name: "Lifespans",
   description:
-    "Horizontal bar chart on a shared year axis that reveals durations and overlaps for lives, reigns, dynasties, or empires. Use integer years (negative for BC, e.g. -27 for 27 BC).",
+    "Horizontal bar chart on a shared year axis that reveals durations and overlaps for lives, reigns, dynasties, or empires. Use integer years (negative for BC). Optional certainty ('exact', 'approx', 'disputed') softens uncertain spans.",
   props: z.object({
     title: z.string(),
     spans: z.array(lifespanSchema),
@@ -188,11 +218,23 @@ const quoteCardSpec = {
 const mythSpec = {
   name: "Myth",
   description:
-    'Common wrong belief set against what the evidence shows. Required as the closing Beat visual when mode is "record".',
+    'Common wrong belief set against what the evidence shows. Required as the closing Beat visual when mode is "record". Optional verdict is "false", "mostly-false", "partial", or "disputed".',
   props: z.object({
     belief: z.string(),
     record: z.string(),
     source: z.string().optional(),
+    verdict: z.enum(["false", "mostly-false", "partial", "disputed"]).optional(),
+  }),
+} satisfies ComponentSpec;
+
+const splitBarSpec = {
+  name: "SplitBar",
+  description:
+    "Proportional stacked bar showing how a whole divides into 2 to 5 parts (survived vs lost, shares, demographics, seats, or budgets). Pass positive numeric values and optional displayValue.",
+  props: z.object({
+    title: z.string(),
+    unit: z.string().optional(),
+    segments: z.array(splitSegmentSchema),
   }),
 } satisfies ComponentSpec;
 
@@ -239,6 +281,7 @@ const stubRenderer = (): null => null;
 const routeMapDef = defineComponent({ ...routeMapSpec, component: stubRenderer });
 const worldPinDef = defineComponent({ ...worldPinSpec, component: stubRenderer });
 const timelineDef = defineComponent({ ...timelineSpec, component: stubRenderer });
+const periodZoomDef = defineComponent({ ...periodZoomSpec, component: stubRenderer });
 const lifespansDef = defineComponent({ ...lifespansSpec, component: stubRenderer });
 const scaleCompareDef = defineComponent({ ...scaleCompareSpec, component: stubRenderer });
 const thenVsNowDef = defineComponent({ ...thenVsNowSpec, component: stubRenderer });
@@ -247,6 +290,7 @@ const successionDef = defineComponent({ ...successionSpec, component: stubRender
 const causeChainDef = defineComponent({ ...causeChainSpec, component: stubRenderer });
 const quoteCardDef = defineComponent({ ...quoteCardSpec, component: stubRenderer });
 const mythDef = defineComponent({ ...mythSpec, component: stubRenderer });
+const splitBarDef = defineComponent({ ...splitBarSpec, component: stubRenderer });
 const seriesChartDef = defineComponent({ ...seriesChartSpec, component: stubRenderer });
 const imageCardDef = defineComponent({ ...imageCardSpec, component: stubRenderer });
 const imagePairDef = defineComponent({ ...imagePairSpec, component: stubRenderer });
@@ -255,6 +299,7 @@ const leafDefinitions = [
   routeMapDef,
   worldPinDef,
   timelineDef,
+  periodZoomDef,
   lifespansDef,
   scaleCompareDef,
   thenVsNowDef,
@@ -263,6 +308,7 @@ const leafDefinitions = [
   causeChainDef,
   quoteCardDef,
   mythDef,
+  splitBarDef,
   seriesChartDef,
   imageCardDef,
   imagePairDef,
@@ -272,6 +318,7 @@ const blockRefs = z.union([
   routeMapDef.ref,
   worldPinDef.ref,
   timelineDef.ref,
+  periodZoomDef.ref,
   lifespansDef.ref,
   scaleCompareDef.ref,
   thenVsNowDef.ref,
@@ -280,6 +327,7 @@ const blockRefs = z.union([
   causeChainDef.ref,
   quoteCardDef.ref,
   mythDef.ref,
+  splitBarDef.ref,
   seriesChartDef.ref,
   imageCardDef.ref,
   imagePairDef.ref,
@@ -288,7 +336,7 @@ const blockRefs = z.union([
 const beatSpec = {
   name: "Beat",
   description:
-    "One narrative paragraph of 2 to 4 plain sentences (each longer than 3 words), plus at most one visual leaf component.",
+    "Visual-first beat pairing one leaf visual (required outside plain mode) with a crisp 1 to 2 sentence caption underneath (each sentence longer than 3 words).",
   props: z.object({
     text: z.string(),
     visual: blockRefs.optional(),
@@ -337,6 +385,7 @@ export const componentMetadata: {
   readonly RouteMap: typeof routeMapSpec;
   readonly WorldPin: typeof worldPinSpec;
   readonly Timeline: typeof timelineSpec;
+  readonly PeriodZoom: typeof periodZoomSpec;
   readonly Lifespans: typeof lifespansSpec;
   readonly ScaleCompare: typeof scaleCompareSpec;
   readonly ThenVsNow: typeof thenVsNowSpec;
@@ -344,6 +393,7 @@ export const componentMetadata: {
   readonly Succession: typeof successionSpec;
   readonly CauseChain: typeof causeChainSpec;
   readonly QuoteCard: typeof quoteCardSpec;
+  readonly SplitBar: typeof splitBarSpec;
   readonly SeriesChart: typeof seriesChartSpec;
   readonly ImageCard: typeof imageCardSpec;
   readonly ImagePair: typeof imagePairSpec;
@@ -355,6 +405,7 @@ export const componentMetadata: {
   RouteMap: routeMapSpec,
   WorldPin: worldPinSpec,
   Timeline: timelineSpec,
+  PeriodZoom: periodZoomSpec,
   Lifespans: lifespansSpec,
   ScaleCompare: scaleCompareSpec,
   ThenVsNow: thenVsNowSpec,
@@ -362,6 +413,7 @@ export const componentMetadata: {
   Succession: successionSpec,
   CauseChain: causeChainSpec,
   QuoteCard: quoteCardSpec,
+  SplitBar: splitBarSpec,
   SeriesChart: seriesChartSpec,
   ImageCard: imageCardSpec,
   ImagePair: imagePairSpec,

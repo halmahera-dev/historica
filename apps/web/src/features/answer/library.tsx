@@ -5,9 +5,14 @@ import type { Library } from "@openuidev/react-lang";
 import { createLibrary, defineComponent } from "@openuidev/react-lang";
 import { z } from "zod";
 
-import { LifespansView, TimelineView } from "@/features/answer/components/chronology";
+import {
+  LifespansView,
+  PeriodZoomView,
+  TimelineView,
+} from "@/features/answer/components/chronology";
 import {
   ScaleCompareView,
+  SplitBarView,
   StatGridView,
   ThenVsNowView,
 } from "@/features/answer/components/comparisons";
@@ -90,6 +95,10 @@ export const sagaLibrary: Library = createLibrary({
       component: ({ props }) => <TimelineView props={props} />,
     }),
     defineComponent({
+      ...componentMetadata.PeriodZoom,
+      component: ({ props }) => <PeriodZoomView props={props} />,
+    }),
+    defineComponent({
       ...componentMetadata.Lifespans,
       component: ({ props }) => <LifespansView props={props} />,
     }),
@@ -116,6 +125,10 @@ export const sagaLibrary: Library = createLibrary({
     defineComponent({
       ...componentMetadata.QuoteCard,
       component: ({ props }) => <QuoteCardView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.SplitBar,
+      component: ({ props }) => <SplitBarView props={props} />,
     }),
     defineComponent({
       ...componentMetadata.SeriesChart,

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { useState } from "react";
 
@@ -35,6 +35,34 @@ interface StatItem {
   readonly value: string;
   readonly sublabel?: string;
   readonly highlight: boolean;
+}
+
+interface SplitSegment {
+  readonly label: string;
+  readonly value: number;
+  readonly displayValue?: string;
+  readonly note?: string;
+  readonly highlight: boolean;
+}
+
+const segmentColors = ["bg-brand", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
+
+function parseSplitSegment(raw: unknown): SplitSegment | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const label = readText(raw["label"]);
+  const value = readNumber(raw["value"]);
+  if (!label || value === undefined || value <= 0) {
+    return null;
+  }
+  return {
+    label,
+    value,
+    displayValue: readText(raw["displayValue"]),
+    note: readText(raw["note"]),
+    highlight: readBoolean(raw["highlight"]),
+  };
 }
 
 function parseSilhouette(raw: unknown): SilhouetteKind {
@@ -463,6 +491,122 @@ export function ThenVsNowView({ props }: { readonly props: Record<string, unknow
           {nowDetail ? <p className="type-caption text-muted-foreground">{nowDetail}</p> : null}
         </div>
       </div>
+    </VisualPanel>
+  );
+}
+
+/** Proportional stacked bar showing how a historical whole divides into 2 to 5 parts. */
+export function SplitBarView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const title = readText(props["title"]);
+  const unit = readText(props["unit"]) ?? "";
+  const segments = readArray(props["segments"], parseSplitSegment);
+  const view = useView();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  if (segments.length === 0) {
+    return (
+      <VisualPanel title={title}>
+        <div className="h-12 rounded-2xl bg-accent" />
+      </VisualPanel>
+    );
+  }
+
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  const highlightedIndex = segments.findIndex((segment) => segment.highlight);
+  const defaultIndex = highlightedIndex >= 0 ? highlightedIndex : 0;
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < segments.length ? selectedIndex : defaultIndex;
+  const active = segments[activeIndex];
+  const formatSegmentValue = (segment: SplitSegment): string => {
+    if (segment.displayValue) {
+      return segment.displayValue;
+    }
+    const formatted = Number.isInteger(segment.value)
+      ? segment.value.toLocaleString("en-US")
+      : segment.value.toFixed(1);
+    return unit ? `${formatted} ${unit}` : formatted;
+  };
+  const pct = (value: number): number => (total > 0 ? Math.round((value / total) * 100) : 0);
+
+  return (
+    <VisualPanel
+      title={title}
+      view={view}
+      action={
+        <Badge variant="secondary">
+          <span className="tabular-nums">
+            {unit ? `${total.toLocaleString("en-US")} ${unit}` : total.toLocaleString("en-US")}
+          </span>
+        </Badge>
+      }
+    >
+      <div className="flex h-10 w-full gap-1 overflow-hidden rounded-2xl bg-accent p-1">
+        {segments.map((segment, index) => {
+          const width = total > 0 ? (segment.value / total) * 100 : 0;
+          const isActive = index === activeIndex;
+          const color = segment.highlight
+            ? "bg-brand"
+            : (segmentColors[index % segmentColors.length] ?? "bg-chart-2");
+          const segmentStyle: CSSProperties & { readonly "--split-w": string } = {
+            "--split-w": `${Math.max(4, width)}%`,
+          };
+          return (
+            <button
+              key={`${segment.label}-${index}`}
+              type="button"
+              aria-pressed={isActive}
+              aria-label={`${segment.label}: ${formatSegmentValue(segment)} (${pct(segment.value)}%)`}
+              onClick={() => setSelectedIndex(index)}
+              onMouseEnter={() => setSelectedIndex(index)}
+              onFocus={() => setSelectedIndex(index)}
+              style={segmentStyle}
+              className={cn(
+                "h-full w-(--split-w) pressable rounded-xl transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                color,
+                isActive ? "opacity-100" : "opacity-60 hover:opacity-90",
+              )}
+            />
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        {segments.map((segment, index) => {
+          const isActive = index === activeIndex;
+          const dotColor = segment.highlight
+            ? "bg-brand"
+            : (segmentColors[index % segmentColors.length] ?? "bg-chart-2");
+          return (
+            <button
+              key={`${segment.label}-legend-${index}`}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setSelectedIndex(index)}
+              onMouseEnter={() => setSelectedIndex(index)}
+              onFocus={() => setSelectedIndex(index)}
+              className={cn(
+                "inline-flex pressable items-center gap-2 rounded-full px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                isActive
+                  ? "bg-surface-raised text-foreground inset-ring-1 inset-ring-border"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground",
+              )}
+            >
+              <span aria-hidden className={cn("size-2 shrink-0 rounded-full", dotColor)} />
+              <span className="font-medium">{segment.label}</span>
+              <span className="tabular-nums">{`${pct(segment.value)}%`}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {active ? (
+        <DetailBar
+          eyebrow={`${pct(active.value)}%`}
+          title={active.label}
+          note={active.note}
+          meta={formatSegmentValue(active)}
+        />
+      ) : null}
     </VisualPanel>
   );
 }

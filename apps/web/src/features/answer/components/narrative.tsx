@@ -133,6 +133,42 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+const numberCuePattern = /\b\d[\d,]*(?:\.\d+)?(?:\s?(?:AD|BC|%|km|m|ft))?\b/g;
+
+function highlightNumbers(text: string, keyPrefix: string): ReactNode {
+  const parts: Array<{ readonly key: string; readonly value: string; readonly hit: boolean }> = [];
+  let cursor = 0;
+  numberCuePattern.lastIndex = 0;
+  let match = numberCuePattern.exec(text);
+  while (match !== null) {
+    if (match.index > cursor) {
+      parts.push({
+        key: `${keyPrefix}-t-${cursor}`,
+        value: text.slice(cursor, match.index),
+        hit: false,
+      });
+    }
+    parts.push({ key: `${keyPrefix}-n-${match.index}`, value: match[0], hit: true });
+    cursor = match.index + match[0].length;
+    match = numberCuePattern.exec(text);
+  }
+  if (parts.length === 0) {
+    return text;
+  }
+  if (cursor < text.length) {
+    parts.push({ key: `${keyPrefix}-t-${cursor}`, value: text.slice(cursor), hit: false });
+  }
+  return parts.map((part) =>
+    part.hit ? (
+      <span key={part.key} className="font-medium text-foreground tabular-nums">
+        {part.value}
+      </span>
+    ) : (
+      part.value
+    ),
+  );
+}
+
 function HighlightedText({
   text,
   needles,
@@ -141,7 +177,7 @@ function HighlightedText({
   readonly needles: readonly string[];
 }): ReactNode {
   if (needles.length === 0) {
-    return text;
+    return highlightNumbers(text, "cap");
   }
   const pattern = new RegExp(`\\b(${needles.map(escapeRegex).join("|")})\\b`, "g");
   const segments: Array<{ readonly key: string; readonly value: string; readonly hit: boolean }> =
@@ -172,7 +208,7 @@ function HighlightedText({
     });
   }
   if (segments.length === 0) {
-    return text;
+    return highlightNumbers(text, "cap");
   }
   return segments.map((segment) =>
     segment.hit ? (
@@ -180,7 +216,7 @@ function HighlightedText({
         {segment.value}
       </mark>
     ) : (
-      segment.value
+      highlightNumbers(segment.value, segment.key)
     ),
   );
 }
@@ -444,11 +480,23 @@ export function WitnessView({ props }: { readonly props: Record<string, unknown>
   );
 }
 
+const verdictLabels: Record<
+  string,
+  { readonly label: string; readonly variant: "destructive" | "brand" | "secondary" }
+> = {
+  false: { label: "Myth", variant: "destructive" },
+  "mostly-false": { label: "Mostly false", variant: "destructive" },
+  partial: { label: "Partly true", variant: "brand" },
+  disputed: { label: "Disputed", variant: "secondary" },
+};
+
 /** Common misconception struck through to reveal the historical record below once when entering view. */
 export function MythView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const belief = readText(props["belief"]);
   const record = readText(props["record"]);
   const source = readText(props["source"]);
+  const rawVerdict = readText(props["verdict"]);
+  const verdict = rawVerdict ? verdictLabels[rawVerdict] : undefined;
   const { ref, seen } = useView();
 
   if (!belief && !record) {
@@ -464,7 +512,10 @@ export function MythView({ props }: { readonly props: Record<string, unknown> })
     >
       {belief ? (
         <div className="flex flex-col gap-1.5">
-          <span className="type-label text-muted-foreground">Common belief</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="type-label text-muted-foreground">Common belief</span>
+            {verdict ? <Badge variant={verdict.variant}>{verdict.label}</Badge> : null}
+          </div>
           <div className="relative">
             <p
               className={cn(
@@ -499,7 +550,7 @@ export function MythView({ props }: { readonly props: Record<string, unknown> })
   );
 }
 
-/** One paragraph with its visual under it, so the reader only ever moves down. */
+/** Visual-first beat placing the visual above a crisp caption so the eye hits the drawing first. */
 export function BeatView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const renderNode = useRenderNode();
   const { index, mode, hasNext, witnessNames } = useContext(BeatSlotContext);
@@ -512,14 +563,19 @@ export function BeatView({ props }: { readonly props: Record<string, unknown> })
     return null;
   }
 
+  const captionClass =
+    hasVisual || mode !== "plain"
+      ? "px-1 text-sm leading-relaxed text-pretty text-muted-foreground"
+      : "text-base leading-relaxed text-pretty text-foreground";
+
   const content = (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
+      {hasVisual ? renderNode(visual) : null}
       {text ? (
-        <p className="text-base leading-relaxed text-pretty text-foreground">
+        <p className={captionClass}>
           <HighlightedText text={text} needles={mode === "person" ? witnessNames : emptyNames} />
         </p>
       ) : null}
-      {hasVisual ? renderNode(visual) : null}
     </div>
   );
 

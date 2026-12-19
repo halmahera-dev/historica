@@ -23,6 +23,7 @@ export interface MapCanvasPoint {
   readonly lon: number;
   readonly accented: boolean;
   readonly active: boolean;
+  readonly value?: number;
 }
 
 const cartoStyles = {
@@ -42,12 +43,42 @@ const drawnLayerId = "saga-route-drawn-line";
 
 type SegmentList = readonly (readonly [readonly [number, number], readonly [number, number]])[];
 
-function toFeatureCollection(segments: SegmentList): FeatureCollection {
+interface WeightedSegment {
+  readonly segment: readonly [readonly [number, number], readonly [number, number]];
+  readonly width: number;
+}
+
+function legWidth(value: number | undefined, maxValue: number): number {
+  if (value === undefined || value <= 0 || maxValue <= 0) {
+    return 2.75;
+  }
+  return 2 + (value / maxValue) * 8;
+}
+
+function toWeightedSegments(
+  legs: readonly SegmentList[],
+  points: readonly MapCanvasPoint[],
+): readonly WeightedSegment[] {
+  const values = points
+    .map((point) => point.value)
+    .filter((value): value is number => value !== undefined && value > 0);
+  const maxValue = values.length > 0 ? Math.max(...values) : 0;
+  const out: WeightedSegment[] = [];
+  for (const [legIndex, segments] of legs.entries()) {
+    const width = legWidth(points[legIndex]?.value, maxValue);
+    for (const segment of segments) {
+      out.push({ segment, width });
+    }
+  }
+  return out;
+}
+
+function toFeatureCollection(segments: readonly WeightedSegment[]): FeatureCollection {
   return {
     type: "FeatureCollection",
-    features: segments.map(([from, to]) => ({
+    features: segments.map(({ segment: [from, to], width }) => ({
       type: "Feature",
-      properties: {},
+      properties: { width },
       geometry: {
         type: "LineString",
         coordinates: [
@@ -135,8 +166,8 @@ function fitCamera(
 
 function syncRouteLayers(
   map: MapLibreMap,
-  allSegments: SegmentList,
-  drawnSegments: SegmentList,
+  allSegments: readonly WeightedSegment[],
+  drawnSegments: readonly WeightedSegment[],
   color: string,
 ): void {
   const allData = toFeatureCollection(allSegments);
@@ -172,7 +203,7 @@ function syncRouteLayers(
       layout: { "line-join": "round", "line-cap": "round" },
       paint: {
         "line-color": color,
-        "line-width": 2.75,
+        "line-width": ["coalesce", ["get", "width"], 2.75],
         "line-opacity": 0.92,
       },
     });
@@ -253,10 +284,10 @@ export function MapCanvas({
     () => (showRoute ? buildRouteGeoJsonLegs(points, closedLoop) : []),
     [showRoute, points, closedLoop],
   );
-  const allSegments = useMemo(() => allLegs.flat(), [allLegs]);
+  const allSegments = useMemo(() => toWeightedSegments(allLegs, points), [allLegs, points]);
   const drawnSegments = useMemo(
-    () => allLegs.slice(0, Math.max(0, drawnLegs)).flat(),
-    [allLegs, drawnLegs],
+    () => toWeightedSegments(allLegs.slice(0, Math.max(0, drawnLegs)), points),
+    [allLegs, drawnLegs, points],
   );
 
   const fitKey = useMemo(

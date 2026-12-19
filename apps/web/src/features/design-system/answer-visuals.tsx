@@ -4,9 +4,14 @@ import type { ReactNode } from "react";
 
 import { Renderer } from "@openuidev/react-lang";
 
-import { LifespansView, TimelineView } from "@/features/answer/components/chronology";
+import {
+  LifespansView,
+  PeriodZoomView,
+  TimelineView,
+} from "@/features/answer/components/chronology";
 import {
   ScaleCompareView,
+  SplitBarView,
   StatGridView,
   ThenVsNowView,
 } from "@/features/answer/components/comparisons";
@@ -28,13 +33,13 @@ function Column({ children }: { readonly children: ReactNode }): ReactNode {
   return <div className="w-full max-w-xl">{children}</div>;
 }
 
-/** Living showcase of all 15 OpenUI answer components using checkable historical examples. */
+/** Living showcase of all 19 OpenUI answer components using checkable historical examples. */
 export function AnswerVisuals(): ReactNode {
   return (
     <Section
       id="answers"
       title="Answer visuals"
-      note="The 17 OpenUI components drawn inside a max-w-xl column. Every card below uses checkable historical examples."
+      note="The 19 OpenUI components drawn inside a max-w-xl column. Every card below uses checkable historical examples."
     >
       <Block
         name="Spread and Beat"
@@ -60,13 +65,14 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="RouteMap"
-        use="Interactive MapLibre GL map (CARTO light/dark tiles, SVG fallback) that plays leg by leg, including antimeridian crossings."
+        use="Interactive MapLibre GL map (CARTO light/dark tiles, SVG fallback) that plays leg by leg, scaling stroke width when stops include a numeric value."
       >
         <Column>
           <RouteMapView
             props={{
               title: "Magellan and Elcano's westward voyage",
               closedLoop: true,
+              metricLabel: "ships",
               stops: [
                 {
                   name: "Seville",
@@ -74,6 +80,7 @@ export function AnswerVisuals(): ReactNode {
                   lon: -5.98,
                   year: "1519",
                   detail: "Five ships depart down the Guadalquivir",
+                  value: 5,
                 },
                 {
                   name: "Strait of Magellan",
@@ -81,6 +88,7 @@ export function AnswerVisuals(): ReactNode {
                   lon: -70.9,
                   year: "1520",
                   detail: "38 days through the southern channel",
+                  value: 3,
                 },
                 {
                   name: "Guam",
@@ -88,6 +96,7 @@ export function AnswerVisuals(): ReactNode {
                   lon: 144.79,
                   year: "1521",
                   detail: "First landfall after 99 days across the Pacific",
+                  value: 3,
                 },
                 {
                   name: "Cebu",
@@ -95,6 +104,7 @@ export function AnswerVisuals(): ReactNode {
                   lon: 123.89,
                   year: "1521",
                   detail: "Magellan killed at Mactan",
+                  value: 2,
                 },
                 {
                   name: "Seville",
@@ -102,6 +112,7 @@ export function AnswerVisuals(): ReactNode {
                   lon: -5.98,
                   year: "1522",
                   detail: "Victoria returns with 18 survivors",
+                  value: 1,
                 },
               ],
             }}
@@ -209,8 +220,40 @@ export function AnswerVisuals(): ReactNode {
       </Block>
 
       <Block
+        name="PeriodZoom"
+        use="Macro-to-micro timeline pairing a bird's-eye era bar with a zoomed-in turning point."
+      >
+        <Column>
+          <PeriodZoomView
+            props={{
+              title: "The sinking inside the 20th century",
+              macroLabel: "20th century",
+              macroStart: 1900,
+              macroEnd: 2000,
+              focusLabel: "14-15 Apr 1912",
+              focusStart: 1912,
+              focusEnd: 1913,
+              events: [
+                {
+                  label: "23:40",
+                  title: "Strikes iceberg",
+                  detail: "Lookouts spot ice dead ahead",
+                },
+                {
+                  label: "00:45",
+                  title: "First boat lowered",
+                  detail: "Only 28 of 65 seats filled",
+                },
+                { label: "02:20", title: "Ship sinks", highlight: true },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
         name="Lifespans"
-        use="Overlapping lives, reigns, or dynasties on a shared year axis with negative integers for BC."
+        use="Overlapping lives, reigns, or dynasties on a shared year axis with negative integers for BC and optional certainty styling."
       >
         <Column>
           <LifespansView
@@ -218,8 +261,20 @@ export function AnswerVisuals(): ReactNode {
               title: "Late Roman Republic overlap",
               unit: "Year",
               spans: [
-                { name: "Julius Caesar", start: -100, end: -44, highlight: true },
-                { name: "Cleopatra VII", start: -69, end: -30, highlight: true },
+                {
+                  name: "Julius Caesar",
+                  start: -100,
+                  end: -44,
+                  highlight: true,
+                  certainty: "exact",
+                },
+                {
+                  name: "Cleopatra VII",
+                  start: -69,
+                  end: -30,
+                  highlight: true,
+                  certainty: "approx",
+                },
                 { name: "Augustus", start: -63, end: 14, label: "First emperor from 27 BC" },
               ],
             }}
@@ -339,6 +394,33 @@ export function AnswerVisuals(): ReactNode {
       </Block>
 
       <Block
+        name="SplitBar"
+        use="Proportional stacked bar showing how a whole divides into 2 to 5 parts."
+      >
+        <Column>
+          <SplitBarView
+            props={{
+              title: "What happened to everyone aboard the Titanic",
+              unit: "people",
+              segments: [
+                {
+                  label: "Died",
+                  value: 1517,
+                  highlight: true,
+                  note: "Many waited indoors until late",
+                },
+                {
+                  label: "Survived",
+                  value: 705,
+                  note: "Early boats launched with empty seats",
+                },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
         name="Succession"
         use="Branching ruler or dynasty tree with selectable nodes and playback."
       >
@@ -419,6 +501,7 @@ export function AnswerVisuals(): ReactNode {
               record:
                 "Ash and pumice fell for roughly 18 hours before hot gas surges killed the people who had stayed or gone back the next morning.",
               source: "Pliny's letters and Pompeii excavations",
+              verdict: "false",
             }}
           />
         </Column>
