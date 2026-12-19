@@ -18,7 +18,7 @@
       }
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!_next/image(?:/|$)|_vercel/).*)",
       "destination": {
         "service": "historica-web"
       }

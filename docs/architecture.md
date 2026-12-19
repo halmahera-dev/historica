@@ -25,7 +25,7 @@ Every completed reply is gated against `serverSpecLibrary` via `validateOpenUI` 
 
 ## Deployment
 
-`vercel.json` deploys one Vercel project with two services on one domain: `historica-web` (`apps/web`) and `historica-eve` (`apps/agent`). `/eve/v1/*` is rewritten to `historica-eve` and everything else to `historica-web`. Both are public, because the browser calls the agent itself. Neither service calls the other over HTTP, so there are no service bindings. `withEve` adds no rewrites on Vercel and still mounts the agent for `bun run dev`.
+`vercel.json` deploys one Vercel project with two services on one domain: `historica-web` (`apps/web`) and `historica-eve` (`apps/agent`). `/eve/v1/*` is rewritten to `historica-eve`, and every path except `/_next/image` and `/_vercel/*` is rewritten to `historica-web` so Vercel's platform image optimization and internal routes are not shadowed. Both are public, because the browser calls the agent itself. Neither service calls the other over HTTP, so there are no service bindings. `withEve` adds no rewrites on Vercel and still mounts the agent for `bun run dev`.
 
 `vercel dev --local` runs both services behind the same rewrites and needs Vercel CLI 59.16.0 or newer. The Vercel project's root directory is the repository root, and its environment variables reach both services. Deploy from there with `bun run deploy`, never from `apps/agent`. `.vercelignore` keeps local env files and eve session data out of that upload.
 
