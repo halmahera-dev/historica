@@ -24,7 +24,7 @@ import { dropDraft, keepDraft, useKeptDraft } from "@/features/chat/draft";
 import { useSetStarted } from "@/features/chat/horizon";
 import { TimeTravel } from "@/features/chat/time-travel";
 import type { Trip } from "@/features/chat/time-travel";
-import { latestReply, replyTexts } from "@/features/chat/transcript";
+import { latestQuestion, latestReply, replyTexts } from "@/features/chat/transcript";
 import type { Reply } from "@/features/chat/transcript";
 
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
@@ -88,20 +88,24 @@ function ExampleCard({
 
 function Trail({
   trip,
+  question,
   reply,
   replies,
   failed,
   opening,
   lost,
   onArrive,
+  onFollowUp,
 }: {
   readonly trip: Trip;
+  readonly question: string | null;
   readonly reply: Reply | null;
   readonly replies: readonly string[];
   readonly failed: boolean;
   readonly opening: boolean;
   readonly lost: boolean;
   readonly onArrive: () => void;
+  readonly onFollowUp: (prompt: string) => void;
 }): ReactNode {
   if (lost) {
     return (
@@ -116,7 +120,13 @@ function Trail({
   if (trip.status === "arrived" && (failed || reply)) {
     return (
       <Suspense fallback={null}>
-        <Answer replies={replies} isStreaming={!failed && !!reply?.isStreaming} failed={failed} />
+        <Answer
+          question={question}
+          replies={replies}
+          isStreaming={!failed && !!reply?.isStreaming}
+          failed={failed}
+          onFollowUp={onFollowUp}
+        />
       </Suspense>
     );
   }
@@ -234,10 +244,13 @@ export function Starter({
     }
   };
 
-  const send = (): void => {
+  const submitPrompt = (rawText: string, attached: readonly File[]): void => {
     if (asking || trip?.status === "traveling") return;
-    const text = draft.trim();
+    const text = rawText.trim();
+    if (!text && attached.length === 0) return;
     if (!account) {
+      keepDraft(text);
+      setDraft(text);
       setSignIn("open");
       return;
     }
@@ -249,9 +262,17 @@ export function Starter({
       setOutcome("pending");
       setTrip({ status: "traveling", year: asked?.year ?? null });
     });
-    void ask(text, files);
+    void ask(text, attached);
     setDraft("");
     setFiles([]);
+  };
+
+  const send = (): void => {
+    submitPrompt(draft, files);
+  };
+
+  const followUp = (prompt: string): void => {
+    submitPrompt(prompt, []);
   };
 
   const pick = (prompt: string): void => {
@@ -263,7 +284,7 @@ export function Starter({
     <main
       className={cn(
         "mx-auto flex w-full max-w-5xl flex-1 flex-col px-6",
-        trip ? "pt-6" : "justify-center pt-16 above-horizon",
+        trip ? "pt-14 md:pt-20" : "justify-center pt-16 above-horizon",
       )}
     >
       <div
@@ -272,15 +293,17 @@ export function Starter({
       >
         {trip ? (
           <ViewTransition key="answer" default="none" enter="stage-enter">
-            <div className="flex flex-1 flex-col pb-6">
+            <div className="flex flex-1 flex-col pb-8">
               <Trail
                 trip={trip}
+                question={latestQuestion(agent.messages)}
                 reply={reply}
                 replies={replyTexts(agent.messages)}
                 failed={failed}
                 opening={agent.status === "resuming"}
                 lost={chatId !== undefined && broken && agent.events.length === 0}
                 onArrive={() => setTrip({ ...trip, status: "arrived" })}
+                onFollowUp={followUp}
               />
             </div>
           </ViewTransition>

@@ -16,7 +16,7 @@ import {
   splitSentences,
   validateOpenUI,
 } from "@workspace/answer/program";
-import { latestReply, replyTexts } from "@/features/chat/transcript";
+import { latestQuestion, latestReply, replyTexts } from "@/features/chat/transcript";
 import type { TranscriptMessage } from "@/features/chat/transcript";
 
 const storyProgram = [
@@ -391,5 +391,13 @@ describe("chat title", () => {
   it("names nothing after an answer that fails the gate", () => {
     expect(answerTitle("Magellan went west.")).toBeNull();
     expect(answerTitle(storyProgram.slice(0, 120))).toBeNull();
+  });
+});
+
+describe("latest question", () => {
+  it("returns the last delivered user prompt and skips failed ones", () => {
+    const failedUser: TranscriptMessage = { ...user, metadata: { status: "failed" } };
+    expect(latestQuestion([user, assistant("Hi"), failedUser])).toBe("Hi");
+    expect(latestQuestion([assistant("Hi")])).toBeNull();
   });
 });

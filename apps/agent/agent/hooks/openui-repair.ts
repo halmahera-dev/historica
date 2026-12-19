@@ -22,7 +22,7 @@ function buildRepairInstruction(errors: readonly string[]): string {
     details,
     "",
     "Reply again in raw OpenUI Lang only.",
-    "Put root = Spread(title, mode, opening, middle, closing, era?, witness?) on the very first line, give every non-plain Beat one distinct visual (no duplicates) plus a 1 to 2 sentence caption (>3 words each, <=45 words), define every referenced block, pass positional arguments only, and output no markdown fences or prose.",
+    "Put root = Spread(title, mode, opening, middle, closing, era?, witness?, followUps?) on the very first line, give every non-plain Beat one distinct visual (no duplicates) plus a 1 to 2 sentence caption (>3 words each, <=45 words), define every referenced block, pass positional arguments only, and output no markdown fences or prose.",
   ].join("\n");
 }
 

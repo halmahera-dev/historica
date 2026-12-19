@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRenderNode } from "@openuidev/react-lang";
 import { createContext, useContext, useMemo, useState } from "react";
@@ -32,6 +32,19 @@ interface BeatSlotContextValue {
 }
 
 const emptyNames: readonly string[] = [];
+
+const FollowUpContext = createContext<((prompt: string) => void) | undefined>(undefined);
+
+/** Provides a click handler so Spread follow-up pills can submit the next question directly. */
+export function FollowUpProvider({
+  onSelect,
+  children,
+}: {
+  readonly onSelect?: (prompt: string) => void;
+  readonly children: ReactNode;
+}): ReactNode {
+  return <FollowUpContext.Provider value={onSelect}>{children}</FollowUpContext.Provider>;
+}
 
 const BeatSlotContext = createContext<BeatSlotContextValue>({
   index: 0,
@@ -607,9 +620,10 @@ export function BeatView({ props }: { readonly props: Record<string, unknown> })
 
 const beatSlots = ["opening", "middle", "closing"] as const;
 
-/** Root spread layout rendering the answer headline and three-beat narrative in the chosen mode. */
+/** Root spread layout rendering the answer headline, three-beat narrative, and follow-up suggestions. */
 export function SpreadView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const renderNode = useRenderNode();
+  const onFollowUp = useContext(FollowUpContext);
   const title = readText(props["title"]);
   const era = readText(props["era"]);
   const rawMode = props["mode"];
@@ -621,6 +635,17 @@ export function SpreadView({ props }: { readonly props: Record<string, unknown> 
       ? readText(witness["props"]["name"])
       : undefined;
   const witnessNames = useMemo(() => extractWitnessNames(witnessName), [witnessName]);
+  const followUps = useMemo((): readonly string[] => {
+    const raw = props["followUps"];
+    if (!Array.isArray(raw)) return [];
+    const items: string[] = [];
+    for (const entry of raw) {
+      const text = readText(entry);
+      if (text) items.push(text);
+      if (items.length === 3) break;
+    }
+    return items;
+  }, [props]);
   const beats = beatSlots.map((slot) => props[slot] ?? null);
 
   const beatList = beats.map((beat, index) => {
@@ -663,6 +688,37 @@ export function SpreadView({ props }: { readonly props: Record<string, unknown> 
 
       {mode === "person" && isRecord(witness) ? renderNode(witness) : null}
       <div className={mode === "story" ? "flex flex-col" : "flex flex-col gap-10"}>{beatList}</div>
+
+      {followUps.length > 0 && mode !== "plain" ? (
+        <nav
+          aria-label="Follow-up questions"
+          className="flex flex-col gap-2 border-t border-border pt-6"
+        >
+          <span className="px-1 type-label text-muted-foreground">Ask next</span>
+          <div className="flex flex-col gap-1.5">
+            {followUps.map((prompt, index) => (
+              <button
+                key={prompt}
+                type="button"
+                disabled={!onFollowUp}
+                onClick={() => onFollowUp?.(prompt)}
+                className={cn(
+                  "group flex w-full pressable rise-in items-center justify-between gap-3 rounded-2xl bg-surface-raised px-4 py-3 text-left text-sm text-foreground transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-60",
+                  index === 0 ? "stagger-0" : index === 1 ? "stagger-1" : "stagger-2",
+                )}
+              >
+                <span className="min-w-0 flex-1 text-pretty">{prompt}</span>
+                <HugeiconsIcon
+                  icon={ArrowRight01Icon}
+                  size={15}
+                  strokeWidth={1.8}
+                  className="shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+                />
+              </button>
+            ))}
+          </div>
+        </nav>
+      ) : null}
     </article>
   );
 }

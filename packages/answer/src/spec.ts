@@ -364,7 +364,7 @@ const answerModeSchema = z.enum(["story", "person", "record", "plain"]);
 const spreadSpec = {
   name: "Spread",
   description:
-    'Root of every answer. title is a plain one-line answer, not a hook. mode is "story", "person", "record", or "plain". opening, middle, and closing are three required Beats in fixed order, except that "plain" takes only opening. Optional era string and optional Witness ref (required when mode is "person"; pass null for era if era is omitted).',
+    'Root of every answer. title is a plain one-line answer, not a hook. mode is "story", "person", "record", or "plain". opening, middle, and closing are three required Beats in fixed order, except that "plain" takes only opening. Optional era string, optional Witness ref (required when mode is "person"; pass null when omitted), and optional followUps array of 3 short next questions.',
   props: z.object({
     title: z.string(),
     mode: answerModeSchema,
@@ -373,6 +373,7 @@ const spreadSpec = {
     closing: z.optional(beatDef.ref),
     era: z.string().optional(),
     witness: z.optional(witnessDef.ref),
+    followUps: z.array(z.string()).optional(),
   }),
 } satisfies ComponentSpec;
 

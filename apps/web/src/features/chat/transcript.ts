@@ -40,6 +40,14 @@ export function latestReply(
   return { text, isStreaming: isBusy || last.metadata?.status === "streaming" };
 }
 
+/** The text of the last delivered user prompt, or `null` when none exists yet. */
+export function latestQuestion(messages: readonly TranscriptMessage[]): string | null {
+  const lastUser = messages.findLast(
+    (message) => message.role === "user" && isDelivered(message) && textOf(message).trim() !== "",
+  );
+  return lastUser ? textOf(lastUser).trim() : null;
+}
+
 /** Every reply the agent has written, oldest first. */
 export function replyTexts(messages: readonly TranscriptMessage[]): readonly string[] {
   return messages

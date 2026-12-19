@@ -71,6 +71,7 @@ const spreadComponent = defineComponent({
     closing: z.optional(beatComponent.ref),
     era: z.string().optional(),
     witness: z.optional(witnessComponent.ref),
+    followUps: z.array(z.string()).optional(),
   }),
   component: ({ props }) => <SpreadView props={props} />,
 });

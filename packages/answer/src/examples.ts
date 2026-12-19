@@ -1,7 +1,7 @@
 /** The three approved OpenUI example programs, one per narrative mode. */
 export const examplePrograms: readonly string[] = [
   [
-    `root = Spread("Half the Titanic passengers lacked a lifeboat seat", "story", opening, middle, closing, "1912")`,
+    `root = Spread("Half the Titanic passengers lacked a lifeboat seat", "story", opening, middle, closing, "1912", null, ["How did the 1912 rules change?", "Who survived by passenger class?", "What happened to the Carpathia rescue?"])`,
     `opening = Beat("The liner sank on 15 April 1912 in under three hours, leaving most of the people aboard dead.", titanicPhoto)`,
     `titanicPhoto = ImageCard("RMS Titanic leaving Southampton", "RMS Titanic", "April 1912, days before her maiden voyage", "Wikimedia Commons")`,
     `middle = Beat("The 20 boats could only hold about half the ship, and early boats launched half empty.", outcomeSplit)`,
@@ -10,7 +10,7 @@ export const examplePrograms: readonly string[] = [
     `seatScale = ScaleCompare("People vs lifeboat capacity", "people", [{ name: "Aboard", value: 2224, silhouette: "person" }, { name: "Seats", value: 1178, silhouette: "person", highlight: true }, { name: "Saved", value: 705, silhouette: "person" }])`,
   ].join("\n"),
   [
-    `root = Spread("Magellan's fleet sailed west around the world", "person", opening, middle, closing, "1519 - 1522", pigafetta)`,
+    `root = Spread("Magellan's fleet sailed west around the world", "person", opening, middle, closing, "1519 - 1522", pigafetta, ["What happened to Elcano after 1522?", "Why did Portugal block the east route?", "How long was the Pacific crossing?"])`,
     `pigafetta = Witness("Antonio Pigafetta", "Chronicler aboard Trinidad and Victoria", "c. 1491 - c. 1531", "We ate biscuit swarming with worms.", "Antonio Pigafetta")`,
     `opening = Beat("Five ships left Spain in 1519, and only one returned three years later.", fleetStats)`,
     `fleetStats = StatGrid([{ label: "Ships out", value: "5" }, { label: "Men out", value: "270" }, { label: "Returned", value: "18 men", highlight: true }])`,
@@ -20,7 +20,7 @@ export const examplePrograms: readonly string[] = [
     `routeTurns = Timeline("Key turns of the voyage", [{ label: "1519", title: "Leaves Seville" }, { label: "1520", title: "Enters Pacific" }, { label: "1521", title: "Magellan killed", highlight: true }, { label: "1522", title: "Victoria returns", highlight: true }])`,
   ].join("\n"),
   [
-    `root = Spread("Pompeii was buried over about a day, not an instant", "record", opening, middle, closing, "79 AD")`,
+    `root = Spread("Pompeii was buried over about a day, not an instant", "record", opening, middle, closing, "79 AD", null, ["How did Herculaneum differ from Pompeii?", "Who else wrote about the eruption?", "How were the plaster casts made?"])`,
     `opening = Beat("Vesuvius erupted in 79 AD above a city of 11,000, yet digs found roughly 1,150 bodies.", eruptionHours)`,
     `eruptionHours = Timeline("The eruption hour by hour", [{ label: "Midday", title: "Ash column rises" }, { label: "Afternoon", title: "Light pumice falls" }, { label: "Night", title: "Roofs give way" }, { label: "Morning", title: "Pyroclastic surges hit", highlight: true }])`,
     `middle = Beat("Pliny the Younger watched from across the bay, so most residents had hours to flee.", plinyQuote)`,
