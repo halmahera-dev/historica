@@ -9,6 +9,7 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import { usePlayback, useView } from "./playback";
 import {
+  DetailBar,
   VisualPanel,
   formatYear,
   isRecord,
@@ -72,10 +73,6 @@ function parseLifespan(raw: unknown): LifespanItem | null {
 
 const trackWidth = 600;
 const trackPadX = 36;
-const spanAxisX = 160;
-const spanBarWidth = 420;
-const spanRowHeight = 38;
-const spanTopOffset = 22;
 
 function sharedWindow(spans: readonly LifespanItem[]): {
   readonly start: number;
@@ -199,6 +196,7 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
             <button
               key={`${event.label}-${event.title}-${index}`}
               type="button"
+              aria-pressed={active}
               onClick={() => pick(index)}
               className={cn(
                 "flex w-full pressable items-start gap-3 rounded-2xl px-3 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -249,18 +247,24 @@ export function LifespansView({ props }: { readonly props: Record<string, unknow
   const rawMax = Math.max(...spans.map((span) => span.end));
   const totalRange = Math.max(1, rawMax - rawMin);
   const overlap = computeOverlap(spans);
-  const height = spanTopOffset + spans.length * spanRowHeight + 28;
-  const toX = (year: number): number => spanAxisX + ((year - rawMin) / totalRange) * spanBarWidth;
+  const toPercent = (year: number): number => ((year - rawMin) / totalRange) * 100;
 
   const overlapYears = overlap ? Math.round(overlap.end - overlap.start) : 0;
-  const activeSpan =
-    selectedIndex !== null && selectedIndex < spans.length ? spans[selectedIndex] : null;
+  const highlightedIndex = spans.findIndex((span) => span.highlight);
+  const defaultIndex = highlightedIndex >= 0 ? highlightedIndex : 0;
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < spans.length ? selectedIndex : defaultIndex;
+  const activeSpan = spans[activeIndex];
 
   const badgeText = overlap
     ? `Overlap: ${formatYear(overlap.start)} - ${formatYear(overlap.end)} (${overlapYears} yrs)`
     : spans.length >= 2
       ? "No overlap"
       : `${Math.round(rawMax - rawMin)} yrs`;
+
+  const activeRange = activeSpan
+    ? `${formatYear(activeSpan.start)} - ${formatYear(activeSpan.end)}`
+    : undefined;
 
   return (
     <VisualPanel
@@ -272,153 +276,99 @@ export function LifespansView({ props }: { readonly props: Record<string, unknow
         </Badge>
       }
     >
-      <div className="overflow-hidden rounded-3xl bg-accent px-3 py-3">
-        <svg
-          viewBox={`0 0 600 ${height}`}
-          role="img"
-          aria-label={title ?? "Lifespans chart"}
-          className="w-full"
-        >
-          {overlap ? (
-            <g className="text-brand-text">
-              <rect
-                x={toX(overlap.start)}
-                y={8}
-                width={Math.max(2, toX(overlap.end) - toX(overlap.start))}
-                height={height - 34}
-                rx={6}
-                fill="currentColor"
-                opacity="0.08"
-              />
-              <line
-                x1={toX(overlap.start)}
-                y1={8}
-                x2={toX(overlap.start)}
-                y2={height - 26}
-                stroke="currentColor"
-                strokeWidth="1"
-                strokeDasharray="2 4"
-                opacity="0.65"
-              />
-              <line
-                x1={toX(overlap.end)}
-                y1={8}
-                x2={toX(overlap.end)}
-                y2={height - 26}
-                stroke="currentColor"
-                strokeWidth="1"
-                strokeDasharray="2 4"
-                opacity="0.65"
-              />
-            </g>
-          ) : null}
-
+      <div className="flex flex-col gap-2 rounded-3xl bg-accent p-3.5">
+        <div className="flex flex-col gap-2">
           {spans.map((span, index) => {
-            const y = spanTopOffset + index * spanRowHeight;
-            const x1 = toX(span.start);
-            const x2 = toX(span.end);
-            const width = Math.max(8, x2 - x1);
-            const active = selectedIndex === index;
+            const left = toPercent(span.start) * 4;
+            const width = Math.max(8, (toPercent(span.end) - toPercent(span.start)) * 4);
+            const overlapLeft = overlap ? toPercent(overlap.start) * 4 : 0;
+            const overlapWidth = overlap
+              ? Math.max(4, (toPercent(overlap.end) - toPercent(overlap.start)) * 4)
+              : 0;
+            const active = index === activeIndex;
             const accented = active || span.highlight;
             return (
-              <g
+              <button
                 key={`${span.name}-${index}`}
-                onClick={() => setSelectedIndex(active ? null : index)}
-                className="cursor-pointer"
+                type="button"
+                aria-pressed={active}
+                onClick={() => setSelectedIndex(index)}
+                onMouseEnter={() => setSelectedIndex(index)}
+                onFocus={() => setSelectedIndex(index)}
+                className="flex pressable flex-col gap-1 rounded-xl px-1.5 py-1 text-left transition-colors outline-none hover:bg-card/50 focus-visible:ring-3 focus-visible:ring-ring/40 sm:flex-row sm:items-center sm:gap-3"
               >
-                <text
-                  x={10}
-                  y={y + 13}
-                  fill="currentColor"
+                <span
                   className={cn(
-                    "text-xs font-medium",
+                    "truncate text-xs font-medium sm:w-36 sm:shrink-0",
                     accented ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {span.name.length > 20 ? `${span.name.slice(0, 19)}..` : span.name}
-                </text>
-                <rect
-                  x={spanAxisX}
-                  y={y + 4}
-                  width={spanBarWidth}
-                  height={10}
-                  rx={5}
-                  fill="currentColor"
-                  opacity="0.08"
-                  className="text-muted-foreground"
-                />
-                <rect
-                  x={x1}
-                  y={y + 2}
-                  width={width}
-                  height={14}
-                  rx={7}
-                  fill="currentColor"
-                  opacity={accented ? 0.92 : 0.42}
-                  className={cn(
-                    "bar-wipe",
-                    staggerClass(index),
-                    accented ? "text-brand-text" : "text-chart-2",
-                  )}
-                />
-              </g>
+                  {span.name}
+                </span>
+                <svg
+                  viewBox="0 0 400 16"
+                  preserveAspectRatio="none"
+                  aria-hidden
+                  className="h-4 w-full sm:flex-1"
+                >
+                  <rect
+                    x={0}
+                    y={3}
+                    width={400}
+                    height={10}
+                    rx={5}
+                    fill="currentColor"
+                    opacity="0.08"
+                    className="text-foreground"
+                  />
+                  {overlap ? (
+                    <rect
+                      x={overlapLeft}
+                      y={0}
+                      width={overlapWidth}
+                      height={16}
+                      rx={3}
+                      fill="currentColor"
+                      opacity="0.14"
+                      className="text-brand-text"
+                    />
+                  ) : null}
+                  <rect
+                    x={left}
+                    y={2}
+                    width={width}
+                    height={12}
+                    rx={6}
+                    fill="currentColor"
+                    opacity={accented ? 0.92 : 0.48}
+                    className={cn(
+                      "bar-wipe",
+                      staggerClass(index),
+                      accented ? "text-brand-text" : "text-chart-2",
+                    )}
+                  />
+                </svg>
+              </button>
             );
           })}
+        </div>
 
-          <g className="text-muted-foreground" fill="currentColor">
-            <text x={spanAxisX} y={height - 6} className="text-xs tabular-nums" opacity="0.8">
-              {formatYear(rawMin)}
-            </text>
-            <text
-              x={spanAxisX + spanBarWidth / 2}
-              y={height - 6}
-              textAnchor="middle"
-              className="text-xs tabular-nums"
-              opacity="0.7"
-            >
-              {unit ?? formatYear((rawMin + rawMax) / 2)}
-            </text>
-            <text
-              x={spanAxisX + spanBarWidth}
-              y={height - 6}
-              textAnchor="end"
-              className="text-xs tabular-nums"
-              opacity="0.8"
-            >
-              {formatYear(rawMax)}
-            </text>
-          </g>
-        </svg>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {spans.map((span, index) => {
-          const active = selectedIndex === index;
-          const duration = Math.round(span.end - span.start);
-          const label = span.label ?? `${formatYear(span.start)} - ${formatYear(span.end)}`;
-          return (
-            <button
-              key={`${span.name}-chip-${index}`}
-              type="button"
-              onClick={() => setSelectedIndex(active ? null : index)}
-              className={cn(
-                "inline-flex pressable items-center gap-2 rounded-full px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-                active || span.highlight
-                  ? "bg-brand/12 text-brand-text inset-ring-1 inset-ring-brand/24"
-                  : "bg-surface-raised text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <span className="font-medium">{span.name}</span>
-              <span className="tabular-nums">{`${label} (${duration} yrs)`}</span>
-            </button>
-          );
-        })}
+        <div className="flex pt-1 sm:gap-3">
+          <div className="hidden sm:block sm:w-36 sm:shrink-0" />
+          <div className="flex flex-1 items-baseline justify-between gap-2 px-1.5 text-xs text-muted-foreground tabular-nums">
+            <span>{formatYear(rawMin)}</span>
+            <span className="opacity-75">{unit ?? formatYear((rawMin + rawMax) / 2)}</span>
+            <span>{formatYear(rawMax)}</span>
+          </div>
+        </div>
       </div>
 
       {activeSpan ? (
-        <p className="type-caption text-muted-foreground tabular-nums">
-          {`${activeSpan.name}: ${formatYear(activeSpan.start)} to ${formatYear(activeSpan.end)} (${Math.round(activeSpan.end - activeSpan.start)} years)`}
-        </p>
+        <DetailBar
+          title={activeSpan.name}
+          note={activeSpan.label}
+          meta={`${activeRange ?? ""} (${Math.round(activeSpan.end - activeSpan.start)} yrs)`}
+        />
       ) : null}
     </VisualPanel>
   );

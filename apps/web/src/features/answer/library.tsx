@@ -11,6 +11,7 @@ import {
   StatGridView,
   ThenVsNowView,
 } from "@/features/answer/components/comparisons";
+import { ImageCardView, ImagePairView } from "@/features/answer/components/images";
 import { RouteMapView, WorldPinView } from "@/features/answer/components/maps";
 import {
   BeatView,
@@ -21,6 +22,7 @@ import {
   SuccessionView,
   WitnessView,
 } from "@/features/answer/components/narrative";
+import { SeriesChartView } from "@/features/answer/components/series";
 import { componentMetadata } from "@/features/answer/spec";
 
 const beatComponent = defineComponent({
@@ -39,6 +41,7 @@ const witnessComponent = defineComponent({
     role: z.string().optional(),
     lived: z.string().optional(),
     line: z.string().optional(),
+    imageQuery: z.string().optional(),
   }),
   component: ({ props }) => <WitnessView props={props} />,
 });
@@ -113,6 +116,18 @@ export const sagaLibrary: Library = createLibrary({
     defineComponent({
       ...componentMetadata.QuoteCard,
       component: ({ props }) => <QuoteCardView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.SeriesChart,
+      component: ({ props }) => <SeriesChartView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.ImageCard,
+      component: ({ props }) => <ImageCardView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.ImagePair,
+      component: ({ props }) => <ImagePairView props={props} />,
     }),
   ],
   root: "Spread",

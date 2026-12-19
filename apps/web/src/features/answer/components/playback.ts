@@ -18,23 +18,24 @@ export interface Playback extends View {
   readonly finish: () => void;
 }
 
-/** Reports once when an element scrolls into the reading area. */
+/** Reports once when an element scrolls into the reading area, or immediately under reduced motion. */
 export function useView(): View {
-  const [seen, setSeen] = useState(false);
+  const reduced = useReducedMotion();
+  const [inView, setInView] = useState(false);
   const ref = useCallback((element: HTMLElement | null) => {
     if (!element) return undefined;
     const observer = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        setSeen(true);
+        setInView(true);
         observer.disconnect();
       },
-      { rootMargin: "0px 0px -20% 0px", threshold: 0.2 },
+      { rootMargin: "0px 0px -12% 0px", threshold: 0.1 },
     );
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  return { ref, seen };
+  return { ref, seen: reduced || inView };
 }
 
 /**

@@ -1120,6 +1120,28 @@
   }
 }
 
+/* Theme-aware attribution control for MapLibre answer maps. */
+.saga-map .maplibregl-ctrl.maplibregl-ctrl-attrib {
+  border-radius: 9999px;
+  background-color: color-mix(in srgb, var(--card) 86%, transparent);
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 10px;
+}
+
+.saga-map .maplibregl-ctrl.maplibregl-ctrl-attrib a {
+  color: var(--muted-foreground);
+}
+
+.saga-map .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  background-color: transparent;
+  color: var(--muted-foreground);
+}
+
+.dark .saga-map .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

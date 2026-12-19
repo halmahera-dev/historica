@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Actions } from "@/features/design-system/actions";
+import { AnswerVisuals } from "@/features/design-system/answer-visuals";
 import { Display } from "@/features/design-system/display";
 import { Feedback } from "@/features/design-system/feedback";
 import { Foundations } from "@/features/design-system/foundations";
@@ -16,6 +17,7 @@ const sections = [
   { id: "feedback", label: "Feedback" },
   { id: "overlays", label: "Overlays" },
   { id: "conversation", label: "Conversation" },
+  { id: "answers", label: "Answer visuals" },
   { id: "rules", label: "Do and don't" },
 ];
 
@@ -47,6 +49,7 @@ export function DesignSystem(): ReactNode {
       <Inputs />
       <Display />
       <Feedback />
+      <AnswerVisuals />
       <Recipes />
     </div>
   );

@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { computeSuccessionDepths } from "@/features/answer/components/shared";
+import { isUsableImageUrl, wikiPageUrl } from "@/features/answer/image-lookup";
 import {
+  buildRouteGeoJsonLegs,
   buildRouteLegs,
   computeMapViewport,
+  hasAntimeridianCrossing,
   projectLonLat,
 } from "@/features/answer/components/world-svg";
 import {
@@ -45,6 +49,9 @@ describe("openui gate", () => {
       `CauseChain("Third century crisis", [{ title: "Succession fights", year: "235 AD", outcome: "Army rule" }])`,
       `QuoteCard("I found Rome a city of bricks and left it a city of marble.", "Augustus", "14 AD")`,
       `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles")`,
+      `SeriesChart("Denarius silver content", "% silver", [{ label: "64 AD", value: 93.5 }, { label: "194 AD", value: 50, highlight: true }, { label: "270 AD", value: 5, highlight: true }])`,
+      `ImageCard("RMS Titanic", "RMS Titanic", "Southampton, 1912", "Wikimedia Commons")`,
+      `ImagePair("Two ancient sites", "Pompeii", "Pompeii", "Great Pyramid", "Great Pyramid of Giza")`,
     ];
     for (const visual of visuals) {
       const withVisual = storyProgram.replace(
@@ -219,6 +226,13 @@ describe("route legs", () => {
     expect(buildRouteLegs([seville, strait, guam], true)).toHaveLength(3);
     expect(buildRouteLegs([seville, strait, guam, seville], true)).toHaveLength(3);
   });
+
+  it("splits GeoJSON route legs across the antimeridian and detects crossings", () => {
+    const geoLegs = buildRouteGeoJsonLegs([seville, strait, guam], false);
+    expect(geoLegs.map((segments) => segments.length)).toEqual([1, 2]);
+    expect(hasAntimeridianCrossing([seville, strait, guam], false)).toBe(true);
+    expect(hasAntimeridianCrossing([seville, strait], false)).toBe(false);
+  });
 });
 
 describe("map viewport", () => {
@@ -238,6 +252,50 @@ describe("map viewport", () => {
     ]);
     expect(global.scale).toBe(1);
     expect(global.viewBox).toBe("0 0 720 360");
+  });
+});
+
+describe("image lookup filtering", () => {
+  it("allows HTTPS Wikimedia raster assets and rejects non-raster or non-Wikimedia URLs", () => {
+    expect(
+      isUsableImageUrl(
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/RMS_Titanic.jpg/960px-RMS_Titanic.jpg",
+        "RMS_Titanic.jpg",
+      ),
+    ).toBe(true);
+    expect(
+      isUsableImageUrl("https://upload.wikimedia.org/wikipedia/commons/a/ab/Flag_of_Rome.svg"),
+    ).toBe(false);
+    expect(
+      isUsableImageUrl(
+        "https://upload.wikimedia.org/wikipedia/commons/a/ab/Flag_of_Rome.png",
+        "Flag_of_Rome.png",
+      ),
+    ).toBe(false);
+    expect(isUsableImageUrl("https://example.com/titanic.jpg")).toBe(false);
+    expect(isUsableImageUrl("http://upload.wikimedia.org/wikipedia/commons/a/a/Test.jpg")).toBe(
+      false,
+    );
+    expect(wikiPageUrl("Great Pyramid of Giza")).toBe(
+      "https://en.wikipedia.org/wiki/Great_Pyramid_of_Giza",
+    );
+  });
+});
+
+describe("succession depths", () => {
+  it("resolves out-of-order and case-insensitive parents and guards cycles", () => {
+    const outOfOrder = computeSuccessionDepths([
+      { name: "Caligula", parent: "tiberius" },
+      { name: "Tiberius", parent: "Augustus" },
+      { name: "Augustus" },
+    ]);
+    expect(outOfOrder).toEqual([2, 1, 0]);
+
+    const cycle = computeSuccessionDepths([
+      { name: "A", parent: "B" },
+      { name: "B", parent: "A" },
+    ]);
+    expect(cycle.every((depth) => Number.isFinite(depth) && depth >= 0 && depth <= 3)).toBe(true);
   });
 });
 

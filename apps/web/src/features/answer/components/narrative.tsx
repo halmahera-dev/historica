@@ -2,16 +2,25 @@
 
 import type { ReactNode } from "react";
 
-import { ArrowDown01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRenderNode } from "@openuidev/react-lang";
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import { WitnessPortrait } from "./images";
 import { usePlayback, useView } from "./playback";
-import { VisualPanel, isRecord, readArray, readBoolean, readText } from "./shared";
+import {
+  DetailBar,
+  VisualPanel,
+  computeSuccessionDepths,
+  isRecord,
+  readArray,
+  readBoolean,
+  readText,
+} from "./shared";
 
 type AnswerMode = "story" | "person" | "record" | "plain";
 
@@ -75,16 +84,6 @@ function parseCauseStep(raw: unknown): CauseStep | null {
     year: readText(raw["year"]),
     outcome: readText(raw["outcome"]),
   };
-}
-
-function computeDepths(nodes: readonly SuccessionNode[]): readonly number[] {
-  const depthByName = new Map<string, number>();
-  return nodes.map((node, index) => {
-    const parentDepth = node.parent ? depthByName.get(node.parent) : undefined;
-    const depth = parentDepth !== undefined ? Math.min(3, parentDepth + 1) : index === 0 ? 0 : 0;
-    depthByName.set(node.name, depth);
-    return depth;
-  });
 }
 
 function computeInitials(name: string): string {
@@ -215,8 +214,16 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
   const title = readText(props["title"]);
   const nodes = readArray(props["nodes"], parseSuccessionNode);
   const playback = usePlayback(nodes.length, linkMs);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const hasParents = nodes.some((node) => node.parent !== undefined);
-  const depths = hasParents ? computeDepths(nodes) : nodes.map(() => 0);
+  const depths = hasParents ? computeSuccessionDepths(nodes) : nodes.map(() => 0);
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < nodes.length ? selectedIndex : playback.step;
+  const activeNode = nodes[activeIndex];
+  const pick = (index: number): void => {
+    setSelectedIndex(index);
+    playback.finish();
+  };
 
   return (
     <VisualPanel
@@ -234,18 +241,23 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
         {nodes.map((node, index) => {
           const depth = depths[index] ?? 0;
           const indentClass = indentClasses[depth] ?? "pl-0";
+          const active = index === activeIndex;
+          const accented = active || node.highlight;
           return (
             <li
               key={`${node.name}-${index}`}
               data-reached={playback.seen && index <= playback.step}
               className={cn("flex story-step flex-col", indentClass)}
             >
-              <div
+              <button
+                type="button"
+                aria-pressed={active}
+                onClick={() => pick(index)}
                 className={cn(
-                  "flex flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5",
-                  node.highlight
+                  "flex w-full pressable flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  accented
                     ? "bg-brand/12 inset-ring-1 inset-ring-brand/24"
-                    : "bg-surface-raised",
+                    : "bg-surface-raised hover:bg-accent",
                 )}
               >
                 <div className="flex items-center gap-2.5">
@@ -259,7 +271,7 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
                     <span
                       className={cn(
                         "text-sm font-medium",
-                        node.highlight ? "text-brand-text" : "text-foreground",
+                        accented ? "text-brand-text" : "text-foreground",
                       )}
                     >
                       {node.name}
@@ -270,11 +282,11 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
                   </div>
                 </div>
                 {node.span ? (
-                  <Badge variant={node.highlight ? "brand" : "secondary"}>
+                  <Badge variant={accented ? "brand" : "secondary"}>
                     <span className="tabular-nums">{node.span}</span>
                   </Badge>
                 ) : null}
-              </div>
+              </button>
               {!hasParents && index < nodes.length - 1 ? (
                 <div className="flex justify-start pt-1 pl-4 text-faint-foreground" aria-hidden>
                   <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
@@ -284,6 +296,14 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
           );
         })}
       </ol>
+      {activeNode ? (
+        <DetailBar
+          eyebrow={activeNode.parent ? `After ${activeNode.parent}` : undefined}
+          title={activeNode.name}
+          note={activeNode.role}
+          meta={activeNode.span}
+        />
+      ) : null}
     </VisualPanel>
   );
 }
@@ -293,40 +313,67 @@ export function CauseChainView({ props }: { readonly props: Record<string, unkno
   const title = readText(props["title"]);
   const steps = readArray(props["steps"], parseCauseStep);
   const playback = usePlayback(steps.length, linkMs);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < steps.length ? selectedIndex : playback.step;
+  const pick = (index: number): void => {
+    setSelectedIndex(index);
+    playback.finish();
+  };
 
   return (
     <VisualPanel title={title} view={playback}>
       <ol className="flex flex-col gap-2">
-        {steps.map((step, index) => (
-          <li
-            key={`${step.title}-${index}`}
-            data-reached={playback.seen && index <= playback.step}
-            className="flex story-step flex-col gap-2"
-          >
-            <div className="flex items-start gap-3 rounded-2xl bg-surface-raised p-3.5">
-              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-brand/12 text-xs font-medium text-brand-text tabular-nums">
-                {index + 1}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-sm font-medium text-foreground">{step.title}</span>
-                  {step.year ? (
-                    <span className="text-xs text-muted-foreground tabular-nums">{step.year}</span>
+        {steps.map((step, index) => {
+          const active = index === activeIndex;
+          return (
+            <li
+              key={`${step.title}-${index}`}
+              data-reached={playback.seen && index <= playback.step}
+              className="flex story-step flex-col gap-2"
+            >
+              <button
+                type="button"
+                aria-pressed={active}
+                onClick={() => pick(index)}
+                className={cn(
+                  "flex w-full pressable items-start gap-3 rounded-2xl p-3.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  active
+                    ? "bg-surface-raised inset-ring-1 inset-ring-brand/24"
+                    : "bg-surface-raised hover:bg-accent",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
+                    active ? "bg-brand text-brand-foreground" : "bg-brand/12 text-brand-text",
+                  )}
+                >
+                  {index + 1}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-sm font-medium text-foreground">{step.title}</span>
+                    {step.year ? (
+                      <span className="text-xs text-muted-foreground tabular-nums">
+                        {step.year}
+                      </span>
+                    ) : null}
+                  </div>
+                  {step.outcome ? (
+                    <span className="type-caption text-muted-foreground">{step.outcome}</span>
                   ) : null}
                 </div>
-                {step.outcome ? (
-                  <span className="type-caption text-muted-foreground">{step.outcome}</span>
-                ) : null}
-              </div>
-            </div>
-            {index < steps.length - 1 ? (
-              <div className="flex items-center gap-1.5 pl-3 text-faint-foreground" aria-hidden>
-                <HugeiconsIcon icon={ArrowRight01Icon} size={14} strokeWidth={1.8} />
-                <span className="h-px flex-1 bg-border" />
-              </div>
-            ) : null}
-          </li>
-        ))}
+              </button>
+              {index < steps.length - 1 ? (
+                <div className="flex items-center gap-1.5 pl-3 text-faint-foreground" aria-hidden>
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+                  <span className="h-px flex-1 bg-border" />
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ol>
     </VisualPanel>
   );
@@ -363,6 +410,7 @@ export function WitnessView({ props }: { readonly props: Record<string, unknown>
   const role = readText(props["role"]);
   const lived = readText(props["lived"]);
   const line = readText(props["line"]);
+  const imageQuery = readText(props["imageQuery"]);
 
   if (!name) {
     return null;
@@ -379,12 +427,7 @@ export function WitnessView({ props }: { readonly props: Record<string, unknown>
         ) : null}
       </div>
       <div className="flex items-center gap-3.5">
-        <div
-          aria-hidden
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand/12 text-sm font-medium tracking-tight text-brand-text inset-ring-1 inset-ring-brand/24"
-        >
-          {computeInitials(name)}
-        </div>
+        <WitnessPortrait query={imageQuery ?? name} name={name} initials={computeInitials(name)} />
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="text-base font-medium tracking-tight text-foreground">{name}</h3>
           {role ? <p className="type-caption text-muted-foreground">{role}</p> : null}

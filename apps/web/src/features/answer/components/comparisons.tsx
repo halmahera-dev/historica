@@ -9,6 +9,7 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import { useView } from "./playback";
 import {
+  DetailBar,
   VisualPanel,
   isRecord,
   readArray,
@@ -195,7 +196,10 @@ function HorizontalShipLane({
   return (
     <button
       type="button"
+      aria-pressed={selected}
       onClick={onSelect}
+      onFocus={onSelect}
+      onMouseEnter={onSelect}
       className={cn(
         "flex w-full pressable flex-col gap-1.5 rounded-2xl px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         selected ? "bg-surface-raised" : "hover:bg-accent",
@@ -311,13 +315,16 @@ export function ScaleCompareView({
   }
 
   const svgWidth = 560;
-  const svgHeight = 200;
-  const baseY = 166;
-  const maxFigureHeight = 132;
-  const startX = 115;
-  const usableSpan = svgWidth - startX - 55;
-  const activeItem =
-    selectedIndex !== null && selectedIndex < items.length ? items[selectedIndex] : null;
+  const svgHeight = 168;
+  const baseY = 156;
+  const maxFigureHeight = 128;
+  const startX = 96;
+  const usableSpan = svgWidth - startX - 44;
+  const highlightedIndex = items.findIndex((item) => item.highlight);
+  const defaultIndex = highlightedIndex >= 0 ? highlightedIndex : 0;
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < items.length ? selectedIndex : defaultIndex;
+  const activeItem = items[activeIndex];
   const maxItem = items.find((item) => item.value === max) ?? items[0];
 
   return (
@@ -332,7 +339,11 @@ export function ScaleCompareView({
         ) : null
       }
     >
-      <div className="overflow-hidden rounded-3xl bg-accent p-3">
+      <div className="flex flex-col gap-2 overflow-hidden rounded-3xl bg-accent p-3">
+        <div className="flex items-center justify-between gap-2 px-1 text-xs text-muted-foreground tabular-nums">
+          <span>{maxItem ? `Scale max: ${formatMetric(maxItem, unit)}` : unit}</span>
+          {unit ? <span className="opacity-75">{unit}</span> : null}
+        </div>
         <svg
           viewBox={`0 0 ${svgWidth} ${svgHeight}`}
           role="img"
@@ -340,50 +351,40 @@ export function ScaleCompareView({
           className="w-full"
         >
           <g className="text-muted-foreground" stroke="currentColor" opacity="0.45">
-            <line x1={38} y1={baseY - maxFigureHeight} x2={38} y2={baseY} strokeWidth="1.25" />
+            <line x1={30} y1={baseY - maxFigureHeight} x2={30} y2={baseY} strokeWidth="1.25" />
             <line
-              x1={33}
+              x1={24}
               y1={baseY - maxFigureHeight}
-              x2={43}
+              x2={36}
               y2={baseY - maxFigureHeight}
               strokeWidth="1.25"
             />
-            <line x1={33} y1={baseY} x2={43} y2={baseY} strokeWidth="1.25" />
+            <line x1={24} y1={baseY} x2={36} y2={baseY} strokeWidth="1.25" />
             <line
-              x1={52}
+              x1={44}
               y1={baseY}
-              x2={svgWidth - 20}
+              x2={svgWidth - 16}
               y2={baseY}
               strokeWidth="1.5"
               opacity="0.6"
             />
           </g>
-          {maxItem ? (
-            <text
-              x={38}
-              y={baseY - maxFigureHeight - 8}
-              textAnchor="middle"
-              fill="currentColor"
-              className="text-xs text-muted-foreground tabular-nums"
-            >
-              {formatMetric(maxItem, unit)}
-            </text>
-          ) : null}
 
           {items.map((item, index) => {
             const step =
               items.length === 1 ? usableSpan / 2 : usableSpan / Math.max(1, items.length - 1);
             const x = items.length === 1 ? startX + usableSpan / 2 : startX + index * step;
             const figureHeight = (item.value / max) * maxFigureHeight;
-            const active = selectedIndex === index;
+            const active = index === activeIndex;
             const accented = active || item.highlight;
             return (
               <g
                 key={`${item.name}-${index}`}
-                onClick={() => setSelectedIndex(active ? null : index)}
+                onClick={() => setSelectedIndex(index)}
+                onMouseEnter={() => setSelectedIndex(index)}
                 className="cursor-pointer"
               >
-                <rect x={x - 36} y={18} width={72} height={svgHeight - 20} fill="transparent" />
+                <rect x={x - 40} y={14} width={80} height={svgHeight - 16} fill="transparent" />
                 <VerticalFigure
                   kind={item.silhouette}
                   x={x}
@@ -392,32 +393,31 @@ export function ScaleCompareView({
                   accented={accented}
                   index={index}
                 />
-                <text
-                  x={x}
-                  y={baseY + 18}
-                  textAnchor="middle"
-                  fill="currentColor"
-                  className={cn(
-                    "text-xs font-medium",
-                    accented ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {item.name.length > 16 ? `${item.name.slice(0, 15)}..` : item.name}
-                </text>
               </g>
             );
           })}
         </svg>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      {activeItem ? (
+        <DetailBar
+          title={activeItem.name}
+          note={activeItem.note}
+          meta={formatMetric(activeItem, unit)}
+        />
+      ) : null}
+
+      <div className="flex flex-wrap gap-1.5">
         {items.map((item, index) => {
-          const active = selectedIndex === index;
+          const active = index === activeIndex;
           return (
             <button
               key={`${item.name}-pill-${index}`}
               type="button"
-              onClick={() => setSelectedIndex(active ? null : index)}
+              aria-pressed={active}
+              onClick={() => setSelectedIndex(index)}
+              onMouseEnter={() => setSelectedIndex(index)}
+              onFocus={() => setSelectedIndex(index)}
               className={cn(
                 "inline-flex pressable items-center gap-2 rounded-full px-3 py-1 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                 active || item.highlight
@@ -431,10 +431,6 @@ export function ScaleCompareView({
           );
         })}
       </div>
-
-      {activeItem?.note ? (
-        <p className="type-caption text-muted-foreground">{activeItem.note}</p>
-      ) : null}
     </VisualPanel>
   );
 }
@@ -492,14 +488,14 @@ export function StatGridView({ props }: { readonly props: Record<string, unknown
         <div
           key={`${stat.label}-${index}`}
           className={cn(
-            "flex rise-in flex-col justify-between gap-2 rounded-4xl bg-card surface-lit p-4 shadow-card",
+            "flex min-w-0 rise-in flex-col justify-between gap-2 rounded-4xl bg-card surface-lit p-4 shadow-card",
             staggerClass(index),
           )}
         >
           <span className="type-label text-muted-foreground">{stat.label}</span>
           <span
             className={cn(
-              "text-2xl font-medium tracking-tight tabular-nums",
+              "text-xl font-medium tracking-tight text-balance tabular-nums sm:text-2xl",
               stat.highlight ? "text-brand-text" : "text-foreground",
             )}
           >

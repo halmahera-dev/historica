@@ -71,6 +71,14 @@ const causeStepSchema = z.object({
   outcome: z.string().optional(),
 });
 
+const seriesPointSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
 const routeMapSpec = {
   name: "RouteMap",
   description:
@@ -188,6 +196,44 @@ const mythSpec = {
   }),
 } satisfies ComponentSpec;
 
+const seriesChartSpec = {
+  name: "SeriesChart",
+  description:
+    "Line chart showing how a quantity rose or fell across 3 or more historical points (population, territory, coinage purity, inflation, literacy, or casualties). Pass numeric values and a short unit.",
+  props: z.object({
+    title: z.string(),
+    unit: z.string(),
+    points: z.array(seriesPointSchema),
+  }),
+} satisfies ComponentSpec;
+
+const imageCardSpec = {
+  name: "ImageCard",
+  description:
+    "Real historical photograph, painting, sculpture, manuscript, or landmark resolved from Wikipedia. Pass a concise Wikipedia article title or search phrase in query; never pass a URL.",
+  props: z.object({
+    title: z.string(),
+    query: z.string(),
+    caption: z.string().optional(),
+    credit: z.string().optional(),
+  }),
+} satisfies ComponentSpec;
+
+const imagePairSpec = {
+  name: "ImagePair",
+  description:
+    "Two real historical images side by side (stacking on phones) to compare two people, artifacts, buildings, or places visually. Pass concise Wikipedia article titles in leftQuery and rightQuery; never pass URLs.",
+  props: z.object({
+    title: z.string(),
+    leftLabel: z.string(),
+    leftQuery: z.string(),
+    rightLabel: z.string(),
+    rightQuery: z.string(),
+    leftCaption: z.string().optional(),
+    rightCaption: z.string().optional(),
+  }),
+} satisfies ComponentSpec;
+
 const stubRenderer = (): null => null;
 
 const routeMapDef = defineComponent({ ...routeMapSpec, component: stubRenderer });
@@ -201,6 +247,9 @@ const successionDef = defineComponent({ ...successionSpec, component: stubRender
 const causeChainDef = defineComponent({ ...causeChainSpec, component: stubRenderer });
 const quoteCardDef = defineComponent({ ...quoteCardSpec, component: stubRenderer });
 const mythDef = defineComponent({ ...mythSpec, component: stubRenderer });
+const seriesChartDef = defineComponent({ ...seriesChartSpec, component: stubRenderer });
+const imageCardDef = defineComponent({ ...imageCardSpec, component: stubRenderer });
+const imagePairDef = defineComponent({ ...imagePairSpec, component: stubRenderer });
 
 const leafDefinitions = [
   routeMapDef,
@@ -214,6 +263,9 @@ const leafDefinitions = [
   causeChainDef,
   quoteCardDef,
   mythDef,
+  seriesChartDef,
+  imageCardDef,
+  imagePairDef,
 ];
 
 const blockRefs = z.union([
@@ -228,6 +280,9 @@ const blockRefs = z.union([
   causeChainDef.ref,
   quoteCardDef.ref,
   mythDef.ref,
+  seriesChartDef.ref,
+  imageCardDef.ref,
+  imagePairDef.ref,
 ]);
 
 const beatSpec = {
@@ -243,12 +298,13 @@ const beatSpec = {
 const witnessSpec = {
   name: "Witness",
   description:
-    'The real historical person followed when mode is "person", with their role, years lived, and an optional short quote or journal line.',
+    'The real historical person followed when mode is "person", with their role, years lived, an optional short quote or journal line, and an optional Wikipedia article title in imageQuery for their portrait.',
   props: z.object({
     name: z.string(),
     role: z.string(),
     lived: z.string(),
     line: z.string().optional(),
+    imageQuery: z.string().optional(),
   }),
 } satisfies ComponentSpec;
 
@@ -288,6 +344,9 @@ export const componentMetadata: {
   readonly Succession: typeof successionSpec;
   readonly CauseChain: typeof causeChainSpec;
   readonly QuoteCard: typeof quoteCardSpec;
+  readonly SeriesChart: typeof seriesChartSpec;
+  readonly ImageCard: typeof imageCardSpec;
+  readonly ImagePair: typeof imagePairSpec;
 } = {
   Spread: spreadSpec,
   Beat: beatSpec,
@@ -303,6 +362,9 @@ export const componentMetadata: {
   Succession: successionSpec,
   CauseChain: causeChainSpec,
   QuoteCard: quoteCardSpec,
+  SeriesChart: seriesChartSpec,
+  ImageCard: imageCardSpec,
+  ImagePair: imagePairSpec,
 };
 
 /** Server-safe OpenUI library used to generate the agent's prompt and to parse its answers. */
@@ -321,7 +383,8 @@ const questionGuide = [
   "When, or what came first: Timeline. Use Timeline, not Lifespans, for anything before 10,000 BC.",
   "Whether people or eras overlapped: Lifespans. Who ruled after whom, or who taught whom: Succession.",
   "How something worked, was made, or led to something else: CauseChain, in order.",
-  "How big, how many, or how much: ScaleCompare or StatGrid. How life or a place has changed: ThenVsNow.",
+  "How big, how many, or how much: ScaleCompare or StatGrid. How a number rose or fell across 3 or more dates: SeriesChart. How life or a place changed between two states: ThenVsNow.",
+  "What a real person, artifact, building, document, or site looked like: ImageCard with a concise Wikipedia article title in query. Comparing two real historical images side by side: ImagePair. Never invent image URLs.",
   "Daily life, food, smells, sounds, feelings, or beliefs: story, built on what a source or a dig recorded. QuoteCard fits only when you know the exact words.",
   "What if, or could it have happened: story. Say what did happen, then what the evidence makes likely, and say clearly which part is a guess.",
   "The best, worst, or most important: story. Say which measure you used and who else has a fair claim.",

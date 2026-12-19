@@ -317,11 +317,10 @@ function isSamePlace(a: LatLon, b: LatLon | undefined): boolean {
   return a.lat === b?.lat && a.lon === b.lon;
 }
 
-/** Builds the curved strokes of each leg between ordered stops. A leg across the antimeridian has two. */
-export function buildRouteLegs(
+function buildRoutePairs(
   stops: readonly LatLon[],
   closedLoop: boolean,
-): readonly (readonly string[])[] {
+): readonly (readonly [LatLon, LatLon])[] {
   if (stops.length < 2) {
     return [];
   }
@@ -333,17 +332,69 @@ export function buildRouteLegs(
     })
     .filter((pair): pair is readonly [LatLon, LatLon] => pair !== null);
 
-  const allPairs =
-    closedLoop && stops.length > 2 && stops[0] && !isSamePlace(stops[0], stops[stops.length - 1])
-      ? [...pairs, [stops[stops.length - 1], stops[0]] as const]
-      : pairs;
+  return closedLoop &&
+    stops.length > 2 &&
+    stops[0] &&
+    !isSamePlace(stops[0], stops[stops.length - 1])
+    ? [...pairs, [stops[stops.length - 1], stops[0]] as const]
+    : pairs;
+}
 
+/** True when any leg between ordered stops crosses the 180th meridian. */
+export function hasAntimeridianCrossing(stops: readonly LatLon[], closedLoop: boolean): boolean {
+  return buildRoutePairs(stops, closedLoop).some(
+    ([start, end]) => Math.abs(end.lon - start.lon) > 180,
+  );
+}
+
+/** Builds GeoJSON `[lon, lat]` coordinate segments for each route leg, splitting dateline crossings at +-180 deg. */
+export function buildRouteGeoJsonLegs(
+  stops: readonly LatLon[],
+  closedLoop: boolean,
+): readonly (readonly (readonly [readonly [number, number], readonly [number, number]])[])[] {
+  const pairs = buildRoutePairs(stops, closedLoop);
+  const legs: (readonly [readonly [number, number], readonly [number, number]])[][] = [];
+
+  for (const [start, end] of pairs) {
+    const rawDeltaLon = end.lon - start.lon;
+    if (Math.abs(rawDeltaLon) <= 180) {
+      legs.push([
+        [
+          [start.lon, start.lat],
+          [end.lon, end.lat],
+        ],
+      ]);
+      continue;
+    }
+    const wrappedDeltaLon = rawDeltaLon > 180 ? rawDeltaLon - 360 : rawDeltaLon + 360;
+    const edgeStartLon = wrappedDeltaLon < 0 ? -180 : 180;
+    const edgeEndLon = -edgeStartLon;
+    const ratio = (edgeStartLon - start.lon) / wrappedDeltaLon;
+    const crossLat = Number((start.lat + ratio * (end.lat - start.lat)).toFixed(4));
+    legs.push([
+      [
+        [start.lon, start.lat],
+        [edgeStartLon, crossLat],
+      ],
+      [
+        [edgeEndLon, crossLat],
+        [end.lon, end.lat],
+      ],
+    ]);
+  }
+
+  return legs;
+}
+
+/** Builds the curved strokes of each leg between ordered stops. A leg across the antimeridian has two. */
+export function buildRouteLegs(
+  stops: readonly LatLon[],
+  closedLoop: boolean,
+): readonly (readonly string[])[] {
+  const allPairs = buildRoutePairs(stops, closedLoop);
   const legs: string[][] = [];
 
   for (const [start, end] of allPairs) {
-    if (!start || !end) {
-      continue;
-    }
     const rawDeltaLon = end.lon - start.lon;
     if (Math.abs(rawDeltaLon) <= 180) {
       legs.push([

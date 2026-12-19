@@ -64,6 +64,69 @@ export function readArray<TItem>(
   return items;
 }
 
+/** Unified detail readout rendered below interactive answer drawings. */
+export function DetailBar({
+  eyebrow,
+  title,
+  meta,
+  note,
+}: {
+  readonly eyebrow?: string;
+  readonly title: string;
+  readonly meta?: string;
+  readonly note?: string;
+}): ReactNode {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-2xl bg-surface-raised px-3.5 py-2.5">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        {eyebrow ? (
+          <span className="text-xs font-medium text-brand-text tabular-nums">{eyebrow}</span>
+        ) : null}
+        <span className="text-sm font-medium text-foreground">{title}</span>
+        {note ? <span className="type-caption text-muted-foreground">{note}</span> : null}
+      </div>
+      {meta ? (
+        <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{meta}</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** Computes clamped tree depth per succession node, tolerating out-of-order parents and cycles. */
+export function computeSuccessionDepths(
+  nodes: readonly { readonly name: string; readonly parent?: string }[],
+): readonly number[] {
+  const indexByKey = new Map<string, number>();
+  for (const [index, node] of nodes.entries()) {
+    const key = node.name.trim().toLowerCase();
+    if (!indexByKey.has(key)) {
+      indexByKey.set(key, index);
+    }
+  }
+  const memo = new Map<number, number>();
+  const resolveDepth = (index: number, visiting: Set<number>): number => {
+    const cached = memo.get(index);
+    if (cached !== undefined) {
+      return cached;
+    }
+    if (visiting.has(index)) {
+      return 0;
+    }
+    const parentName = nodes[index]?.parent?.trim().toLowerCase();
+    const parentIndex = parentName ? indexByKey.get(parentName) : undefined;
+    if (parentIndex === undefined || parentIndex === index) {
+      memo.set(index, 0);
+      return 0;
+    }
+    visiting.add(index);
+    const depth = Math.min(3, resolveDepth(parentIndex, visiting) + 1);
+    visiting.delete(index);
+    memo.set(index, depth);
+    return depth;
+  };
+  return nodes.map((_, index) => resolveDepth(index, new Set()));
+}
+
 /** Shared panel wrapper for OpenUI visual cards. Given a `view`, its drawing holds until it is seen. */
 export function VisualPanel({
   title,
