@@ -117,7 +117,7 @@ const worldPinSpec = {
 const timelineSpec = {
   name: "Timeline",
   description:
-    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points. Optional certainty ('exact', 'approx', 'disputed') marks approximate dates with dashed hollow rings.",
+    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points. Each event can set its own certainty ('exact', 'approx', 'disputed') to mark an approximate date with a dashed hollow ring.",
   props: z.object({
     title: z.string(),
     events: z.array(timelineEventSchema),
@@ -143,7 +143,7 @@ const periodZoomSpec = {
 const lifespansSpec = {
   name: "Lifespans",
   description:
-    "Horizontal bar chart on a shared year axis that reveals durations and overlaps for lives, reigns, dynasties, or empires. Use integer years (negative for BC). Optional certainty ('exact', 'approx', 'disputed') softens uncertain spans.",
+    "Horizontal bar chart on a shared year axis that reveals durations and overlaps for lives, reigns, dynasties, or empires. Use integer years (negative for BC). Each span can set its own certainty ('exact', 'approx', 'disputed') to soften it.",
   props: z.object({
     title: z.string(),
     spans: z.array(lifespanSchema),
