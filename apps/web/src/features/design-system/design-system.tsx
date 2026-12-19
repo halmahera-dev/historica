@@ -27,7 +27,7 @@ export function DesignSystem(): ReactNode {
     <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-8">
       <header className="flex flex-col gap-6 py-16">
         <p className="type-label text-muted-foreground">Themed from docs/design.md</p>
-        <h1 className="type-display">The Saga design system</h1>
+        <h1 className="type-display">The Historica design system</h1>
         <p className="max-w-xl type-lead text-muted-foreground">
           Quiet surfaces, soft shadows, pills, and one rose accent. Press Shift+D to see all of it
           in the other theme.

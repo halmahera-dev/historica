@@ -272,7 +272,7 @@ export function Inputs(): ReactNode {
           <div className="flex w-full max-w-sm flex-col gap-4">
             <SdkField>
               <SdkFieldLabel>Archive email</SdkFieldLabel>
-              <SdkInput placeholder="archive@saga.example" />
+              <SdkInput placeholder="archive@historica.example" />
               <SdkFieldDescription>Where corrections go.</SdkFieldDescription>
             </SdkField>
             <SdkNumberInput defaultValue={24}>

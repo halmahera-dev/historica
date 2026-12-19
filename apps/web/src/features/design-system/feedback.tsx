@@ -225,7 +225,7 @@ export function Feedback(): ReactNode {
       <Section
         id="conversation"
         title="Conversation"
-        note="Your turn is a raised bubble. Saga answers on the page, with no card around it."
+        note="Your turn is a raised bubble. Historica answers on the page, with no card around it."
       >
         <Block name="Message, Bubble, MessageScroller" use="A short thread.">
           <div className="h-80 rounded-4xl bg-card shadow-card">

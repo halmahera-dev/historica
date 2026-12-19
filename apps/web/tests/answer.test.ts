@@ -185,7 +185,7 @@ describe("openui gate", () => {
 });
 
 describe("questions outside the usual story", () => {
-  const plain = `root = Spread("Saga tells stories about the past", "plain", opening)\nopening = Beat("Hello, and welcome to Saga. You could ask why the Titanic sank so quickly.")`;
+  const plain = `root = Spread("Historica tells stories about the past", "plain", opening)\nopening = Beat("Hello, and welcome to Historica. You could ask why the Titanic sank so quickly.")`;
 
   it("accepts one Beat with no number in plain mode only", () => {
     expect(validateOpenUI(plain).errors).toEqual([]);
@@ -198,7 +198,7 @@ describe("questions outside the usual story", () => {
     );
     expect(splitSentences("متى ولد صلاح الدين؟ ولد في تكريت.")).toHaveLength(2);
     const japanese = plain.replace(
-      "Hello, and welcome to Saga. You could ask why the Titanic sank so quickly.",
+      "Hello, and welcome to Historica. You could ask why the Titanic sank so quickly.",
       "本能寺の変は1582年に起きました。明智光秀は主君の織田信長を討ちました。",
     );
     expect(validateOpenUI(japanese).errors).toEqual([]);
@@ -302,7 +302,7 @@ describe("succession depths", () => {
 describe("system prompt", () => {
   it("names every registered OpenUI component and requires OpenUI Lang", () => {
     const prompt = buildSystemPrompt();
-    expect(prompt).toContain("You are Saga");
+    expect(prompt).toContain("You are Historica");
     expect(prompt).toContain("root = Spread(");
     for (const name of Object.keys(componentMetadata)) {
       expect(prompt).toContain(name);

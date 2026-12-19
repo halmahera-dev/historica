@@ -39,7 +39,7 @@ const cases: readonly QuestionCase[] = [
   { kind: "follow-up", ask: ["Who was Julius Caesar?", "what about his wife?"] },
   { kind: "simpler", ask: ["Why did Rome fall?", "explain it like I'm five"] },
   { kind: "greeting", ask: ["hi"], isPlain: true },
-  { kind: "about Saga", ask: ["What can you do?"], isPlain: true },
+  { kind: "about Historica", ask: ["What can you do?"], isPlain: true },
   { kind: "not history", ask: ["Fix this: for i in range(10) print(i)"], isPlain: true },
   { kind: "too vague", ask: ["why?"], isPlain: true },
   { kind: "gibberish", ask: ["asdfghjkl"], isPlain: true },

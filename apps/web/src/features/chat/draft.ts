@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const key = "saga:draft";
+const key = "historica:draft";
 
 const subscribe = (): (() => void) => () => {};
 

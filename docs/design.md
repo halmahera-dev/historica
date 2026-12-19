@@ -1,6 +1,6 @@
 # Design
 
-This page is the reference for how Saga looks. The values match `packages/ui/src/styles/globals.css`. When a token there changes, update this page in the same change.
+This page is the reference for how Historica looks. The values match `packages/ui/src/styles/globals.css`. When a token there changes, update this page in the same change.
 
 The system pairs quiet neutral surfaces with a solid rose brand color (`oklch(64.5% 0.246 16.439)`) without gradients.
 
@@ -129,7 +129,7 @@ An inner corner is the outer corner minus the padding between them.
 - Answer modes: an answer is one column, `max-w-xl`, at every screen size. Every `Beat` is body text (`text-base`) with its visual under it, so the eye only moves down. Don't put text beside a visual. `story` connects beats with a left thread, `person` puts a `Witness` journal card with a monogram under the title and highlights their name in the text, and `record` separates beats with 1px hairlines leading to the closing `Myth`. `plain` is a title and one paragraph. `RouteMap` and `WorldPin` render with MapLibre GL (`mapcn` pattern) on CARTO Positron (light) and Dark Matter (dark) tiles with rose markers and routes, compact attribution, `@hugeicons/react` zoom/reset pills, and the SVG world in `world-svg.tsx` as a fallback when WebGL is unavailable.
 - Send: the first question moves the screen in one view transition (React's `ViewTransition`, styled by the `::view-transition-*` rules in `globals.css`). The welcome and examples fade out in 140ms and the painting in 240ms, both starting on the keypress, while the composer travels to the bottom in 420ms `ease-drawer`. The answer's place fades in as the composer settles. Under reduced motion the composer jumps and the rest only fades. Browsers without view transitions change at once.
 - Example drawings: each starter card's drawing plays once on hover or keyboard focus (`animate-sail`, `animate-scrub`, `animate-grow`, `animate-slide` and their helpers). At rest the drawing is complete, and under reduced motion it stays that way.
-- Time travel: while Saga works on an answer, `TimeTravel` turns the hourglass over and rolls the year back to the answer's year in 2.4s. It never shows a year it was not given. Under reduced motion it skips to the end.
+- Time travel: while Historica works on an answer, `TimeTravel` turns the hourglass over and rolls the year back to the answer's year in 2.4s. It never shows a year it was not given. Under reduced motion it skips to the end.
 - Press: scale to 0.97 (`pressable`).
 - Theme switch: the sun and moon trade places in one spot with a quarter turn, a scale from 0.6 and a 2px blur, 240ms in and 160ms out (`theme-icon-light`, `theme-icon-dark`). Under reduced motion they only crossfade. These are the only transitions that run while the theme changes.
 - Every animation has a `prefers-reduced-motion` fallback that fades or holds still.
@@ -192,14 +192,13 @@ The new chat screen has a painting along its bottom edge. It paints itself in wi
 
 ## Icon
 
-Hourglass: two chat bubbles tip to tip, the question above and the answer below. The dark mark is `assets/logo-concepts/hourglass.svg`, copied to `assets/icon.svg`. The light mark is `assets/logo-concepts/hourglass-light.svg`, copied to `apps/web/public/saga.svg` as the favicon. Inside the app, show the dark mark only in dark mode. Other concepts live beside them.
+Cliora: a flat cel-shaded chibi mascot wearing a five-arch gold pearl coronet with a rose velvet dome and hourglass crest, set against a sky blue gradient and layered clouds inside a rounded square tile (`viewBox="0 0 128 128"`, `rx="32"`). The source lives at `assets/logo-concepts/cliora.svg` and is copied to `assets/icon.svg` and `apps/web/public/historica.svg` (the favicon and in-app brand mark). Other concepts remain in `assets/logo-concepts/`.
 
-The mark follows the same construction as the Venti icon:
+Inside the app, the 28px icon sits beside the wordmark "Historica" in `AppShell` at the top left on desktop (aligned with the floating rail) and at the top right on mobile, linking back to a fresh chat.
 
-- A 32-unit tile with 8-unit corners, `#0A0A0A` in the dark mark and `#FBF9EF` in the light one, a soft glow from the top right, and a 0.7 rim hairline that fades from top to bottom.
-- The mark is monochrome. Both bubbles are gray, lit from top to bottom.
-- Depth comes from value. The top bubble has more contrast against the tile than the bottom bubble.
-- The three typing dots in the top bubble are cut out, so the tile shows through.
+- Deeper cerulean at the top (`#1763BA` to `#6DBEF7`) keeps strong contrast against the blonde hair, gold coronet, and cream pearls.
+- Layered cumulus clouds frame the sides while a soft navy drop shadow (`#092954`) and cool-gray collar shading keep figure-ground separation crisp at favicon sizes.
+- A subtle inner rim hairline frames the tile on both light (`#fbf9ef`) and dark (`#08090a`) surfaces.
 
 ## Do and don't
 

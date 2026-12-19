@@ -24,7 +24,7 @@ export function SignInDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Sign in to ask Saga</DialogTitle>
+          <DialogTitle>Sign in to ask Historica</DialogTitle>
           <DialogDescription>
             Your question stays in the box, and your chats are saved to your account.
           </DialogDescription>

@@ -10,11 +10,11 @@ import { lastDrawable } from "@/features/answer/program";
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
 
 const unanswered = {
-  title: "Saga couldn't answer",
+  title: "Historica couldn't answer",
   detail: "Something went wrong on the way. Try asking again.",
 };
 const undrawn = {
-  title: "Saga couldn't draw this answer",
+  title: "Historica couldn't draw this answer",
   detail: "The response could not be rendered visually. Try asking again.",
 };
 

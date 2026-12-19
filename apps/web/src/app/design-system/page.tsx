@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { DesignSystem } from "@/features/design-system/design-system";
 
 export const metadata: Metadata = {
-  title: "Design system | Saga",
+  title: "Design system | Historica",
   robots: { index: false },
 };
 

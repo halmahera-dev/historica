@@ -18,7 +18,7 @@ function isHookRepairTurn(turnDeliveries: ReturnType<typeof deliveries>): boolea
 function buildRepairInstruction(errors: readonly string[]): string {
   const details = errors.map((error) => `- ${error}`).join("\n");
   return [
-    "Your previous reply did not pass Saga's OpenUI validation:",
+    "Your previous reply did not pass Historica's OpenUI validation:",
     details,
     "",
     "Reply again in raw OpenUI Lang only.",

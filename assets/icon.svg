@@ -1,38 +1,190 @@
-<svg width="128" height="128" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
     <clipPath id="clip_saga">
-      <rect width="32" height="32" rx="8"/>
+      <rect width="128" height="128" rx="32"/>
     </clipPath>
-    <radialGradient id="glow_saga" cx="24" cy="-2" r="22" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#C4C4C2" stop-opacity="0.32"/>
-      <stop offset="55%" stop-color="#C4C4C2" stop-opacity="0.1"/>
-      <stop offset="100%" stop-color="#C4C4C2" stop-opacity="0"/>
+
+    <!-- Vibrant sky blue gradient for strong contrast against flat-shaded blonde hair & gold coronet -->
+    <linearGradient id="sky_bg" x1="64" y1="0" x2="64" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1763BA"/>
+      <stop offset="46%" stop-color="#3390E2"/>
+      <stop offset="100%" stop-color="#6DBEF7"/>
+    </linearGradient>
+
+    <radialGradient id="sky_glow" cx="68" cy="18" r="82" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BEE6FF" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#64B7F4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1763BA" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="rim_saga" x1="16" y1="0" x2="16" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.22"/>
-      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.06"/>
-      <stop offset="100%" stop-color="#000000" stop-opacity="0.12"/>
+
+    <!-- Soft billowing clouds -->
+    <linearGradient id="cloud_fill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#ECF7FF"/>
+      <stop offset="100%" stop-color="#BEDFFA"/>
     </linearGradient>
-    <linearGradient id="top_saga" x1="16" y1="4.6" x2="16" y2="15.3" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F4F4F4"/>
-      <stop offset="100%" stop-color="#C2C2C2"/>
+
+    <linearGradient id="cloud_far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EAF6FF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#A5D4F8" stop-opacity="0.45"/>
     </linearGradient>
-    <linearGradient id="bottom_saga" x1="16" y1="16.7" x2="16" y2="27.4" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#A6A6A6"/>
-      <stop offset="100%" stop-color="#6A6A6A"/>
+
+    <!-- Soft navy drop shadow keeps the outline-free cel-shaded silhouette crisp on sky & clouds -->
+    <filter id="char_shadow" x="-14%" y="-14%" width="128%" height="128%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2.6" flood-color="#092954" flood-opacity="0.44"/>
+    </filter>
+
+    <!-- Flat-stylized cel-shaded palette matching reference -->
+    <linearGradient id="hair_lit" x1="42" y1="22" x2="90" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE597"/>
+      <stop offset="55%" stop-color="#F7D77E"/>
+      <stop offset="100%" stop-color="#ECC366"/>
     </linearGradient>
-    <mask id="dots_saga" x="0" y="0" width="32" height="32" maskUnits="userSpaceOnUse">
-      <rect width="32" height="32" fill="#FFFFFF"/>
-      <circle cx="11.9" cy="8.3" r="1.2" fill="#000000"/>
-      <circle cx="16" cy="8.3" r="1.2" fill="#000000"/>
-      <circle cx="20.1" cy="8.3" r="1.2" fill="#000000"/>
-    </mask>
+
+    <linearGradient id="crown_gold" x1="56" y1="4" x2="82" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBE085"/>
+      <stop offset="58%" stop-color="#EBC35B"/>
+      <stop offset="100%" stop-color="#D6A945"/>
+    </linearGradient>
+
+    <linearGradient id="crown_velvet" x1="60" y1="8" x2="78" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E14768"/>
+      <stop offset="100%" stop-color="#AF2243"/>
+    </linearGradient>
+
+    <linearGradient id="skin_face" x1="48" y1="42" x2="62" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE4D0"/>
+      <stop offset="78%" stop-color="#FCDCC7"/>
+      <stop offset="100%" stop-color="#F5CCB2"/>
+    </linearGradient>
+
+    <linearGradient id="fur_fill" x1="40" y1="106" x2="40" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#EEF2F8"/>
+      <stop offset="100%" stop-color="#D3DCE9"/>
+    </linearGradient>
+
+    <linearGradient id="rim_saga" x1="64" y1="0" x2="64" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#082447" stop-opacity="0.24"/>
+    </linearGradient>
   </defs>
+
   <g clip-path="url(#clip_saga)">
-    <rect width="32" height="32" rx="8" fill="#0A0A0A"/>
-    <rect width="32" height="32" rx="8" fill="url(#glow_saga)"/>
-    <path d="M10.5 4.6h11c3.6 0 4.7 4.4 1.5 6.4l-5.3 3.7a3 3 0 0 1-3.4 0L9 11C5.8 9 6.9 4.6 10.5 4.6Z" fill="url(#top_saga)" mask="url(#dots_saga)"/>
-    <path d="M10.5 27.4h11c3.6 0 4.7-4.4 1.5-6.4l-5.3-3.7a3 3 0 0 0-3.4 0L9 21c-3.2 2-2.1 6.4 1.5 6.4Z" fill="url(#bottom_saga)"/>
+    <!-- Sky blue background -->
+    <rect width="128" height="128" rx="32" fill="url(#sky_bg)"/>
+    <rect width="128" height="128" rx="32" fill="url(#sky_glow)"/>
+
+    <!-- Distant soft cloud wisps -->
+    <path d="M-8 66 C0 57 14 55 24 61 C31 55 44 57 48 66 C48 73 39 76 26 75 C12 75 0 74 -8 72 Z" fill="url(#cloud_far)"/>
+    <path d="M88 52 C95 43 108 42 117 47 C124 43 133 46 136 53 L136 63 C124 65 104 65 92 61 C86 59 85 55 88 52 Z" fill="url(#cloud_far)"/>
+
+    <!-- Billowing cumulus clouds with organic rounded undersides -->
+    <path d="M-10 39 C-10 31 -2 25 6 26 C10 17 22 15 29 21 C35 20 41 25 40 31 C45 34 45 41 39 43 C32 45 21 44 13 45 C4 46 -6 45 -10 39 Z" fill="url(#cloud_fill)"/>
+    <path d="M97 22 C99 15 107 12 114 15 C119 10 129 12 134 19 C137 25 135 32 128 33 C119 34 109 34 101 32 C95 30 94 25 97 22 Z" fill="url(#cloud_fill)"/>
+    <path d="M-10 98 C-6 89 6 86 15 90 C21 85 32 87 35 95 C38 102 31 108 21 108 L-10 108 Z" fill="url(#cloud_fill)" opacity="0.82"/>
+    <path d="M96 104 C100 95 111 93 119 97 C125 93 134 95 136 102 C137 109 131 114 121 114 L96 114 Z" fill="url(#cloud_fill)" opacity="0.82"/>
+
+    <!-- Character: Cliora in clean outline-free stylized chibi cel-shading -->
+    <g filter="url(#char_shadow)">
+      <!-- Neck -->
+      <path d="M36 116 L58 121 L54 132 L32 130 Z" fill="#DDA98A"/>
+
+      <!-- Braided hair on right side (pure layered cel-shaded shapes, no strokes) -->
+      <g>
+        <!-- Outer braid silhouette -->
+        <path d="M104 32 C113 33 120 41 118 50 C125 55 127 65 122 73 C126 81 124 93 115 98 C109 101 103 100 99 95 L98 33 Z" fill="#F2CB70"/>
+        <!-- Deeper woven shadow sections -->
+        <path d="M104 44 C111 45 116 48 118 51 C114 55 108 56 103 53 Z" fill="#CFA145"/>
+        <path d="M105 58 C113 59 120 65 122 72 C117 75 110 73 105 68 Z" fill="#CFA145"/>
+        <path d="M104 75 C112 77 118 83 119 90 C113 92 107 89 103 83 Z" fill="#CFA145"/>
+        <!-- Mid-tone warm braid folds -->
+        <path d="M105 36 C112 37 116 42 116 48 C112 46 108 44 104 43 Z" fill="#FCE498"/>
+        <path d="M109 51 C117 54 121 60 121 67 C116 64 111 60 107 57 Z" fill="#FCE498"/>
+        <path d="M109 69 C117 73 120 79 119 86 C114 82 110 78 106 74 Z" fill="#FCE498"/>
+      </g>
+
+      <!-- Third Crown: Storybook Pearl-Arch Coronet with Rose Velvet Dome & Saga Hourglass Crest (flat cel-shaded, no strokes) -->
+      <g>
+        <!-- Rose velvet inner cushion peeking inside arches -->
+        <path d="M38 28 C44 12 61 6 75 9 C89 12 99 23 101 40 Z" fill="url(#crown_velvet)"/>
+        <!-- Soft velvet highlight -->
+        <path d="M47 22 C54 12 66 9 76 12 C66 13 56 17 47 22 Z" fill="#F06A87" opacity="0.55"/>
+
+        <!-- Five-arch gold coronet body -->
+        <path d="M30 30 C31 18 40 13 47 20 C54 8 66 6 74 13 C83 9 94 15 97 26 C103 23 109 29 107 43 C84 31 56 26 30 30 Z" fill="url(#crown_gold)"/>
+
+        <!-- Flat cel-shaded bevel shadows on right side of arches -->
+        <path d="M41 16 C44 17 46 19 47 22 L43 26 C42 22 41 19 41 16 Z" fill="#D5A641" opacity="0.65"/>
+        <path d="M74 13 C79 14 83 18 85 24 L78 27 C77 21 76 16 74 13 Z" fill="#D5A641" opacity="0.55"/>
+        <path d="M104 26 C107 29 108 35 107 42 L101 38 C102 33 103 29 104 26 Z" fill="#C99836" opacity="0.65"/>
+
+        <!-- Pearl tips crowning each arch (flat cel-shaded with tiny highlight dot) -->
+        <circle cx="37.5" cy="16.5" r="2.9" fill="#FFF7DA"/>
+        <circle cx="56.5" cy="9.2" r="3.1" fill="#FFF7DA"/>
+        <circle cx="75.8" cy="6.6" r="3.6" fill="#FFF7DA"/>
+        <circle cx="92.8" cy="15.8" r="3.0" fill="#FFF7DA"/>
+        <circle cx="105.8" cy="26.8" r="2.7" fill="#FFF7DA"/>
+
+        <!-- Clean curved base band hugging the hair -->
+        <path d="M29 29 C54 22 84 28 107 43 L106 47 C83 33 54 27 28 33 Z" fill="#BD8F35"/>
+
+        <!-- Saga hourglass crest in center of coronet -->
+        <path d="M70.2 14.8 L77.6 16.6 L73.2 20.4 L76.2 25.0 L68.8 23.2 L73.2 20.4 Z" fill="url(#crown_velvet)"/>
+      </g>
+
+      <!-- Chibi face -->
+      <path d="M24 54 C14 72 10 92 16 105 C23 118 42 124 61 124 C81 124 95 113 102 97 C109 81 106 60 94 46 C78 33 40 34 24 54 Z" fill="url(#skin_face)"/>
+
+      <!-- Soft bang shadow on forehead -->
+      <path d="M35 62 C47 59 58 53 66 44 C69 57 74 68 83 78 L80 42 L34 45 Z" fill="#E8BEA3" opacity="0.48"/>
+
+      <!-- Tall tilted chibi eyes -->
+      <g fill="#1B1817">
+        <rect x="30.2" y="67.2" width="10.2" height="23.4" rx="5.1" transform="rotate(14 35.3 78.9)"/>
+        <rect x="70.5" y="77.8" width="10.2" height="23.4" rx="5.1" transform="rotate(14 75.6 89.5)"/>
+      </g>
+
+      <!-- Rosy blush ovals -->
+      <ellipse cx="22.5" cy="94" rx="6.8" ry="3.9" transform="rotate(13 22.5 94)" fill="#F4A899" opacity="0.9"/>
+      <ellipse cx="79.5" cy="107.2" rx="6.8" ry="3.9" transform="rotate(13 79.5 107.2)" fill="#F4A899" opacity="0.9"/>
+
+      <!-- Stylized flat cel-shaded blonde hair (exact sweeping locks & tips from reference, no dark outline) -->
+      <g>
+        <!-- Under-layer deeper shadow hair -->
+        <path d="M29 30 C16 40 7 56 3 72 C2 81 5 94 14 108 C13 96 15 83 22 70 C30 58 46 53 65 44 C57 34 42 29 29 30 Z" fill="#D4A447"/>
+        <path d="M65 44 C69 62 77 77 88 89 C94 96 93 108 86 121 C99 116 110 105 112 93 C115 76 111 55 98 42 C87 33 74 34 65 44 Z" fill="#D4A447"/>
+
+        <!-- Main sunlit blonde hair body -->
+        <path d="M31 28 C48 23 76 26 98 42 C110 53 116 70 114 87 C113 95 109 101 106 104 C110 107 109 113 103 116 C97 119 91 120 86 121 C93 112 96 101 94 91 C82 81 71 65 65 44 C51 55 34 62 21 69 C13 80 11 94 14 108 C9 101 5 91 5 81 C1 76 0 68 5 61 C9 55 11 48 16 41 C20 35 25 31 31 28 Z" fill="url(#hair_lit)"/>
+
+        <!-- Crisp graphic cel-shaded strand ribbons -->
+        <path d="M40 36 C51 30 62 28 73 30 C63 32 51 34 40 36 Z" fill="#D8A94B" opacity="0.8"/>
+        <path d="M61 39 C47 52 29 61 10 70 C19 61 38 49 58 38 Z" fill="#DDB052" opacity="0.78"/>
+        <path d="M6 78 C11 72 19 67 27 64 C20 71 13 78 9 85 Z" fill="#D6A648" opacity="0.75"/>
+        <path d="M66 42 C75 49 84 62 88 76 C81 66 72 56 66 42 Z" fill="#DDB052" opacity="0.78"/>
+        <path d="M84 44 C96 55 104 71 104 88 C99 75 92 61 84 44 Z" fill="#D6A648" opacity="0.75"/>
+        <path d="M93 90 C100 94 106 100 107 107 C101 103 96 98 93 90 Z" fill="#CE9D3F" opacity="0.78"/>
+        <!-- Soft top-left highlight ribbon -->
+        <path d="M24 44 C32 35 45 30 58 29" stroke="#FFF4C4" stroke-width="2.4" stroke-linecap="round" opacity="0.68"/>
+      </g>
+
+      <!-- Fluffy white fur collar (pure layered cel-shading, no dark outline) -->
+      <g>
+        <!-- Soft cool-gray fur under-shadow -->
+        <path d="M-4 115 C5 107 16 106 25 111 C30 112 35 117 36 122 C40 123 41 127 41 132 L-4 132 Z" fill="#C9D5E6"/>
+        <path d="M51 132 C53 124 60 120 68 120 C75 115 86 114 94 119 C101 118 108 123 110 132 Z" fill="#C9D5E6"/>
+        <!-- Main bright white fur tufts -->
+        <path d="M-4 114 C4 108 15 107 23 112 C28 112 33 117 34 122 C38 123 39 127 39 132 L-4 132 Z" fill="url(#fur_fill)"/>
+        <path d="M53 132 C55 126 61 122 68 122 C75 117 85 116 93 121 C99 120 106 125 108 132 Z" fill="url(#fur_fill)"/>
+        <!-- Inner soft tuft shadows -->
+        <path d="M8 119 C14 116 21 117 26 122" stroke="#D1DCEB" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+        <path d="M74 124 C81 121 88 122 94 127" stroke="#D1DCEB" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+      </g>
+    </g>
   </g>
-  <rect x="0.35" y="0.35" width="31.3" height="31.3" rx="7.65" stroke="url(#rim_saga)" stroke-width="0.7"/>
+
+  <!-- Subtle inner rim hairline matching Saga's tile geometry -->
+  <rect x="1.4" y="1.4" width="125.2" height="125.2" rx="30.6" stroke="url(#rim_saga)" stroke-width="2.8"/>
 </svg>

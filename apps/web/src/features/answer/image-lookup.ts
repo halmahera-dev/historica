@@ -5,7 +5,7 @@ const rasterExtensionPattern = /\.(?:jpe?g|png|webp)$/i;
 const skipTitlePattern =
   /(?:^|[\s_-])(?:flag|coat[\s_-]of[\s_-]arms|emblem|seal|logo|icon|map|locator|diagram|chart|signature)(?:$|[\s_.-])/i;
 
-const userAgent = "SagaHistoryApp/1.0 (https://burnthechat.com)";
+const userAgent = "HistoricaHistoryApp/1.0 (https://burnthechat.com)";
 
 /** Verified Wikimedia image resolved for a historical query. */
 export interface ResolvedImage {

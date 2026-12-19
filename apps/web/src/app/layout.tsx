@@ -16,9 +16,9 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Saga",
+  title: "Historica",
   description: "A history project for the Burn The Chat hackathon.",
-  icons: { icon: "/saga.svg" },
+  icons: { icon: "/historica.svg" },
 };
 
 export const viewport: Viewport = {

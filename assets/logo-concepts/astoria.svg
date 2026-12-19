@@ -1,0 +1,160 @@
+<svg width="128" height="128" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <clipPath id="clip_astoria">
+      <rect width="128" height="128" rx="32"/>
+    </clipPath>
+
+    <!-- Rich sky blue gradient for crisp contrast with blonde hair & gold tiara -->
+    <linearGradient id="sky_astoria" x1="64" y1="0" x2="64" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1762B8"/>
+      <stop offset="48%" stop-color="#3490E2"/>
+      <stop offset="100%" stop-color="#6FC0F8"/>
+    </linearGradient>
+
+    <radialGradient id="glow_astoria" cx="70" cy="18" r="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C6EBFF" stop-opacity="0.36"/>
+      <stop offset="60%" stop-color="#64B7F4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#1762B8" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="cloud_astoria" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#ECF7FF"/>
+      <stop offset="100%" stop-color="#C0E1FA"/>
+    </linearGradient>
+
+    <linearGradient id="cloud_far_astoria" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EAF6FF" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#A6D5F8" stop-opacity="0.45"/>
+    </linearGradient>
+
+    <filter id="shadow_astoria" x="-14%" y="-14%" width="128%" height="128%">
+      <feDropShadow dx="0" dy="2.2" stdDeviation="2.5" flood-color="#0A2B58" flood-opacity="0.42"/>
+    </filter>
+
+    <linearGradient id="hair_astoria" x1="44" y1="22" x2="88" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE9A2"/>
+      <stop offset="52%" stop-color="#F5D378"/>
+      <stop offset="100%" stop-color="#E3B556"/>
+    </linearGradient>
+    <linearGradient id="hair_dark_astoria" x1="36" y1="30" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#DBA94A"/>
+      <stop offset="100%" stop-color="#BE8B32"/>
+    </linearGradient>
+
+    <linearGradient id="gold_astoria" x1="60" y1="2" x2="78" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFF0A8"/>
+      <stop offset="50%" stop-color="#ECC55E"/>
+      <stop offset="100%" stop-color="#C49434"/>
+    </linearGradient>
+
+    <linearGradient id="rose_gem_astoria" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F05678"/>
+      <stop offset="100%" stop-color="#B92547"/>
+    </linearGradient>
+
+    <linearGradient id="skin_astoria" x1="48" y1="42" x2="62" y2="122" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFE7D6"/>
+      <stop offset="72%" stop-color="#FDDFCA"/>
+      <stop offset="100%" stop-color="#F5CCB2"/>
+    </linearGradient>
+
+    <linearGradient id="collar_astoria" x1="64" y1="110" x2="64" y2="132" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="70%" stop-color="#EEF3F9"/>
+      <stop offset="100%" stop-color="#CDD8E8"/>
+    </linearGradient>
+
+    <linearGradient id="rim_astoria" x1="64" y1="0" x2="64" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#082447" stop-opacity="0.24"/>
+    </linearGradient>
+  </defs>
+
+  <g clip-path="url(#clip_astoria)">
+    <rect width="128" height="128" rx="32" fill="url(#sky_astoria)"/>
+    <rect width="128" height="128" rx="32" fill="url(#glow_astoria)"/>
+
+    <!-- Tiny subtle sky sparkles -->
+    <circle cx="24" cy="14" r="1.4" fill="#FFFFFF" opacity="0.7"/>
+    <circle cx="108" cy="14" r="1.2" fill="#FFFFFF" opacity="0.65"/>
+
+    <!-- Layered clouds -->
+    <path d="M-8 68 C0 59 14 57 24 63 C31 57 44 59 48 68 C48 75 39 78 26 77 C12 77 0 76 -8 74 Z" fill="url(#cloud_far_astoria)"/>
+    <path d="M88 54 C95 45 108 44 117 49 C124 45 133 48 136 55 L136 65 C124 67 104 67 92 63 C86 61 85 57 88 54 Z" fill="url(#cloud_far_astoria)"/>
+    <path d="M-10 40 C-10 32 -2 26 6 27 C10 18 22 16 29 22 C35 21 41 26 40 32 C45 35 45 42 39 44 C32 46 21 45 13 46 C4 47 -6 46 -10 40 Z" fill="url(#cloud_astoria)"/>
+    <path d="M97 23 C99 16 107 13 114 16 C119 11 129 13 134 20 C137 26 135 33 128 34 C119 35 109 35 101 33 C95 31 94 26 97 23 Z" fill="url(#cloud_astoria)"/>
+    <path d="M-10 100 C-6 91 6 88 15 92 C21 87 32 89 35 97 C38 104 31 110 21 110 L-10 110 Z" fill="url(#cloud_astoria)" opacity="0.8"/>
+    <path d="M96 106 C100 97 111 95 119 99 C125 95 134 97 136 104 C137 111 131 116 121 116 L96 116 Z" fill="url(#cloud_astoria)" opacity="0.8"/>
+
+    <!-- Character: Astoria (twin side-buns + celestial compass-star tiara) -->
+    <g filter="url(#shadow_astoria)">
+      <!-- Neck -->
+      <path d="M40 116 L60 120 L57 132 L36 130 Z" fill="#DDA98A"/>
+
+      <!-- Twin low chignon buns (distinct silhouette!) -->
+      <circle cx="14" cy="86" r="14" fill="url(#hair_dark_astoria)" stroke="#9B6E20" stroke-opacity="0.4" stroke-width="0.8"/>
+      <path d="M6 82 C10 76 16 74 21 76" stroke="#FCE79D" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+      <circle cx="111" cy="96" r="14.5" fill="url(#hair_dark_astoria)" stroke="#9B6E20" stroke-opacity="0.4" stroke-width="0.8"/>
+      <path d="M107 85 C113 85 118 89 120 95" stroke="#FCE79D" stroke-width="2" stroke-linecap="round" opacity="0.65"/>
+
+      <!-- Top hair dome under tiara -->
+      <path d="M34 32 C46 18 76 18 96 34 C108 46 113 64 110 82 L22 72 C22 54 26 41 34 32 Z" fill="url(#hair_astoria)"/>
+
+      <!-- Celestial Compass-Star Tiara (original crown!) -->
+      <g>
+        <!-- Graceful arched filigree band -->
+        <path d="M31 32 C48 21 82 23 103 42 C96 39 87 35 76 32 C61 28 45 29 31 35 Z" fill="url(#gold_astoria)" stroke="#8F6318" stroke-opacity="0.48" stroke-width="0.85" stroke-linejoin="round"/>
+        <!-- Left & right mini crescent/star accents -->
+        <path d="M45 24 L48 14 L52 23 Z" fill="url(#gold_astoria)" stroke="#8F6318" stroke-opacity="0.45" stroke-width="0.7" stroke-linejoin="round"/>
+        <path d="M90 30 L98 22 L95 34 Z" fill="url(#gold_astoria)" stroke="#8F6318" stroke-opacity="0.45" stroke-width="0.7" stroke-linejoin="round"/>
+        <!-- Pearl dots on side tips -->
+        <circle cx="48" cy="13.5" r="2.2" fill="#FFF8DC"/>
+        <circle cx="98.2" cy="21.5" r="2.1" fill="#FFF8DC"/>
+        <!-- Central 4-point Compass Star -->
+        <path d="M74 3 L78.5 16.5 L90 21.5 L77 25 L71.5 36.5 L67.5 24 L56 19.5 L68.5 15.5 Z" fill="url(#gold_astoria)" stroke="#8F6318" stroke-opacity="0.5" stroke-width="0.85" stroke-linejoin="round"/>
+        <!-- Rose star-heart jewel -->
+        <path d="M73.5 14.5 L77 20.5 L72.5 26.2 L69 20.2 Z" fill="url(#rose_gem_astoria)"/>
+        <circle cx="72.5" cy="18.2" r="1.2" fill="#FFB8C8" opacity="0.75"/>
+      </g>
+
+      <!-- Chibi face -->
+      <path d="M25 56 C15 73 12 92 18 105 C25 118 44 124 62 124 C81 124 95 113 102 97 C109 81 105 60 93 47 C77 35 41 36 25 56 Z" fill="url(#skin_astoria)"/>
+
+      <!-- Soft forehead bang shadow -->
+      <path d="M36 62 C47 59 58 53 66 44 C69 57 74 68 83 78 L80 42 L34 45 Z" fill="#E8BEA3" opacity="0.42"/>
+
+      <!-- Tall tilted chibi eyes -->
+      <g fill="#1D1A19">
+        <rect x="31" y="68" width="10" height="23" rx="5" transform="rotate(13 36 79.5)"/>
+        <rect x="70.5" y="78" width="10" height="23" rx="5" transform="rotate(13 75.5 89.5)"/>
+      </g>
+
+      <!-- Rosy cheeks -->
+      <ellipse cx="23.5" cy="94.5" rx="6.6" ry="3.8" transform="rotate(12 23.5 94.5)" fill="#F3A798" opacity="0.9"/>
+      <ellipse cx="79.5" cy="107" rx="6.6" ry="3.8" transform="rotate(12 79.5 107)" fill="#F3A798" opacity="0.9"/>
+
+      <!-- Sweeping front bangs & side locks -->
+      <g>
+        <path d="M31 30 C48 24 76 27 97 42 C108 52 113 68 111 84 C109 94 103 105 94 112 C99 101 100 90 95 82 C83 74 72 61 65 44 C51 56 35 63 23 70 C15 80 13 92 15 104 C9 96 6 85 7 74 C7 58 17 38 31 30 Z" fill="url(#hair_astoria)" stroke="#9B6E20" stroke-opacity="0.42" stroke-width="0.85" stroke-linejoin="round"/>
+        <!-- Strand shading -->
+        <path d="M60 40 C46 52 29 61 12 69 C21 60 39 49 58 39 Z" fill="#D5A446" opacity="0.62"/>
+        <path d="M66 43 C75 50 84 62 88 75 C81 66 72 56 66 43 Z" fill="#D5A446" opacity="0.65"/>
+        <path d="M84 45 C95 55 102 69 103 84 C98 72 91 59 84 45 Z" fill="#CE9D3E" opacity="0.6"/>
+        <path d="M26 44 C34 36 46 31 59 30" stroke="#FFF4C4" stroke-width="2.2" stroke-linecap="round" opacity="0.65"/>
+      </g>
+
+      <!-- Scalloped ivory royal collar + tiny rose ribbon bow -->
+      <g>
+        <path d="M4 132 C8 118 19 113 30 117 C36 119 42 123 47 125 C54 123 64 121 72 122 C83 118 96 121 101 132 Z" fill="url(#collar_astoria)" stroke="#8EA5C2" stroke-opacity="0.6" stroke-width="0.9"/>
+        <!-- Rose ribbon bow at collar center -->
+        <path d="M49 124 L41 120 C39 124 40 128 43 129 L49 126 Z" fill="#DF4266"/>
+        <path d="M51 124 L60 121 C61 125 60 129 57 130 L51 126 Z" fill="#DF4266"/>
+        <circle cx="50" cy="125" r="2.6" fill="#F26888"/>
+      </g>
+    </g>
+  </g>
+
+  <rect x="1.4" y="1.4" width="125.2" height="125.2" rx="30.6" stroke="url(#rim_astoria)" stroke-width="2.8"/>
+</svg>
