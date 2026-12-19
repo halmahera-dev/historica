@@ -19,6 +19,14 @@ export const metadata: Metadata = {
   title: "Historica",
   description: "A history project for the Burn The Chat hackathon.",
   icons: { icon: "/historica.svg" },
+  openGraph: {
+    title: "Historica",
+    description: "A history project for the Burn The Chat hackathon.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 };
 
 export const viewport: Viewport = {
