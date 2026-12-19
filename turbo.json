@@ -5,7 +5,7 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": [".next/**", "!.next/cache/**", ".eve/**", ".output/**"]
+      "outputs": [".next/**", "!.next/cache/**", ".eve/**", ".output/**", ".vercel/output/**"]
     },
     "typecheck": {
       "dependsOn": ["^build", "^typecheck"]
