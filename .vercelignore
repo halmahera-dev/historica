@@ -1,0 +1,7 @@
+# `bun run deploy` uploads this directory. Vercel reads this file, not `.gitignore`.
+.env*
+.eve
+.output
+.turbo
+.audit
+.neon

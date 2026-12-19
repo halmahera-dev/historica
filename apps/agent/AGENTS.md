@@ -43,14 +43,14 @@ Exit code 0 means setup completed, 1 failed, and 2 needs an answer or a prerequi
 
 ## Use eve for Vercel operations
 
-Use eve to link and deploy Vercel projects:
+This agent deploys with the web app, as the `historica-eve` service in the root `vercel.json`. Do not run `eve deploy` here. Link and deploy from the repository root:
 
 ```sh
-eve link --non-interactive --project <name-or-id> [--team <team-id-or-slug>]
-eve deploy --non-interactive --yes [--project <name-or-id>]
+bunx vercel@latest link
+bun run deploy
 ```
 
-A setup may report `eve link` as a prerequisite; run it, then retry the continuation. When a completed setup event has `deploymentRequired: true`, run the `next` command it reports.
+A setup may report `eve link` as a prerequisite; run it, then retry the continuation. When a completed setup event has `deploymentRequired: true`, run `bun run deploy` at the repository root instead of the command it reports.
 
 ## Validate the change
 

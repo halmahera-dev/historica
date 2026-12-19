@@ -23,6 +23,12 @@ Every completed reply is gated against `serverSpecLibrary` via `validateOpenUI` 
 - On the client, `apps/web/src/features/answer/answer.tsx` skips validation while streaming and gates completed replies through `validateOpenUI`. It shows any `drawable` reply, including one whose writing breaks a rule after the repairs run out. Otherwise it shows a fixed `Alert` fallback instead of raw prose.
 - `bun run eval` in `apps/agent` asks the real model 33 kinds of question from `evals/questions.eval.ts`. It fails if a first reply can't be drawn or uses `plain` mode wrongly, and records broken writing rules without failing. It spends model credits, so it is not part of `bun run check`.
 
+## Deployment
+
+`vercel.json` deploys one Vercel project with two services on one domain: `historica-web` (`apps/web`) and `historica-eve` (`apps/agent`). `/eve/v1/*` is rewritten to `historica-eve` and everything else to `historica-web`. Both are public, because the browser calls the agent itself. Neither service calls the other over HTTP, so there are no service bindings. `withEve` adds no rewrites on Vercel and still mounts the agent for `bun run dev`.
+
+`vercel dev --local` runs both services behind the same rewrites and needs Vercel CLI 59.16.0 or newer. The Vercel project's root directory is the repository root, and its environment variables reach both services. Deploy from there with `bun run deploy`, never from `apps/agent`. `.vercelignore` keeps local env files and eve session data out of that upload.
+
 ## Accounts and saved chats
 
 eve stores each conversation and serves it only to the caller who created it. Postgres stores accounts and the list of chats, never messages.
