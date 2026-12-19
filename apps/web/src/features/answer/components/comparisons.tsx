@@ -1,10 +1,11 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { useState } from "react";
 
 import { Badge } from "@workspace/ui/components/badge";
+import { ProportionalBarChart } from "@workspace/ui/components/historical-charts";
 import { cn } from "@workspace/ui/lib/utils";
 
 import { useView } from "./playback";
@@ -44,6 +45,14 @@ interface SplitSegment {
   readonly note?: string;
   readonly highlight: boolean;
 }
+
+const segmentCssVars = [
+  "var(--brand)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+] as const;
 
 const segmentColors = ["bg-brand", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
 
@@ -528,6 +537,16 @@ export function SplitBarView({ props }: { readonly props: Record<string, unknown
   };
   const pct = (value: number): number => (total > 0 ? Math.round((value / total) * 100) : 0);
 
+  const chartSegments = segments.map((segment, index) => ({
+    key: `seg-${index}`,
+    label: segment.label,
+    value: segment.value,
+    color: segment.highlight
+      ? "var(--brand)"
+      : (segmentCssVars[index % segmentCssVars.length] ?? "var(--chart-2)"),
+    highlight: segment.highlight,
+  }));
+
   return (
     <VisualPanel
       title={title}
@@ -540,34 +559,12 @@ export function SplitBarView({ props }: { readonly props: Record<string, unknown
         </Badge>
       }
     >
-      <div className="flex h-10 w-full gap-1 overflow-hidden rounded-2xl bg-accent p-1">
-        {segments.map((segment, index) => {
-          const width = total > 0 ? (segment.value / total) * 100 : 0;
-          const isActive = index === activeIndex;
-          const color = segment.highlight
-            ? "bg-brand"
-            : (segmentColors[index % segmentColors.length] ?? "bg-chart-2");
-          const segmentStyle: CSSProperties & { readonly "--split-w": string } = {
-            "--split-w": `${Math.max(4, width)}%`,
-          };
-          return (
-            <button
-              key={`${segment.label}-${index}`}
-              type="button"
-              aria-pressed={isActive}
-              aria-label={`${segment.label}: ${formatSegmentValue(segment)} (${pct(segment.value)}%)`}
-              onClick={() => setSelectedIndex(index)}
-              onMouseEnter={() => setSelectedIndex(index)}
-              onFocus={() => setSelectedIndex(index)}
-              style={segmentStyle}
-              className={cn(
-                "h-full w-(--split-w) pressable rounded-xl transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                color,
-                isActive ? "opacity-100" : "opacity-60 hover:opacity-90",
-              )}
-            />
-          );
-        })}
+      <div className="rounded-3xl bg-accent px-3 py-2">
+        <ProportionalBarChart
+          segments={chartSegments}
+          activeIndex={activeIndex}
+          onSelect={setSelectedIndex}
+        />
       </div>
 
       <div className="flex flex-wrap gap-2">
