@@ -25,7 +25,7 @@ export interface ChatSummary {
   readonly href: string;
   readonly title: string;
   readonly question: string;
-  readonly thumbnail: ReactNode;
+  readonly updatedAt: string;
 }
 
 function ChatList({
@@ -72,17 +72,21 @@ function ChatList({
               <Link
                 href={chat.href}
                 onClick={onPick}
-                className="flex pressable items-center gap-3 rounded-3xl p-2 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
+                className="flex pressable flex-col gap-0.5 rounded-2xl px-3 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
               >
-                <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-accent">
-                  {chat.thumbnail}
+                <span className="flex min-w-0 items-baseline justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm font-medium text-foreground">
+                    {chat.title}
+                  </span>
+                  {chat.updatedAt ? (
+                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                      {chat.updatedAt}
+                    </span>
+                  ) : null}
                 </span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate text-base">{chat.title}</span>
-                  {chat.question !== chat.title && (
-                    <span className="truncate text-sm text-muted-foreground">{chat.question}</span>
-                  )}
-                </span>
+                {chat.question !== chat.title && (
+                  <span className="truncate text-xs text-muted-foreground">{chat.question}</span>
+                )}
               </Link>
             </li>
           ))}

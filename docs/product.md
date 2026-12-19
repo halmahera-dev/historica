@@ -16,7 +16,7 @@ Your chats belong to your account. Nobody else can list, read or continue them.
 
 ### Chat history
 
-A chat is saved when you send its first question. The list shows the 50 most recently used, each with its title and its first question. The title is the headline of the chat's first answer, and it does not change after that. Until an answer arrives, the question stands in for it.
+A chat is saved when you send its first question. The list shows the 50 most recently used, each with its title, last-updated date and time, and its first question. The title is the headline of the chat's first answer, and it does not change after that. Until an answer arrives, the question stands in for it.
 
 ### New chat, at `/`
 

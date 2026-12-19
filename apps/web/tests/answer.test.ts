@@ -400,4 +400,23 @@ describe("latest question", () => {
     expect(latestQuestion([user, assistant("Hi"), failedUser])).toBe("Hi");
     expect(latestQuestion([assistant("Hi")])).toBeNull();
   });
+
+  it("skips internal openui-repair hook instructions", () => {
+    const realQuestion: TranscriptMessage = {
+      role: "user",
+      parts: [{ type: "text", text: "What did the Holy Roman Empire smell like?" }],
+    };
+    const repairMessage: TranscriptMessage = {
+      role: "user",
+      parts: [
+        {
+          type: "text",
+          text: "Your previous reply did not pass Historica's OpenUI validation:\n- Missing digit",
+        },
+      ],
+    };
+    expect(latestQuestion([realQuestion, assistant("Bad"), repairMessage, assistant("Good")])).toBe(
+      "What did the Holy Roman Empire smell like?",
+    );
+  });
 });

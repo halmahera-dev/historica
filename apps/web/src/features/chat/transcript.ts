@@ -40,11 +40,15 @@ export function latestReply(
   return { text, isStreaming: isBusy || last.metadata?.status === "streaming" };
 }
 
-/** The text of the last delivered user prompt, or `null` when none exists yet. */
+const repairPromptPrefix = "Your previous reply did not pass Historica's OpenUI validation:";
+
+/** The text of the last delivered real user prompt (skipping internal repair instructions), or `null` when none exists yet. */
 export function latestQuestion(messages: readonly TranscriptMessage[]): string | null {
-  const lastUser = messages.findLast(
-    (message) => message.role === "user" && isDelivered(message) && textOf(message).trim() !== "",
-  );
+  const lastUser = messages.findLast((message) => {
+    if (message.role !== "user" || !isDelivered(message)) return false;
+    const text = textOf(message).trim();
+    return text !== "" && !text.startsWith(repairPromptPrefix);
+  });
   return lastUser ? textOf(lastUser).trim() : null;
 }
 

@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 
 import { ChatRail } from "@/features/chat/chat-rail";
-import { MapPreview } from "@/features/chat/previews";
 import { Block, Frame, Row, Section } from "@/features/design-system/parts";
 
 import { Alert, AlertDescription, AlertTitle } from "@workspace/ui/components/alert";
@@ -173,7 +172,7 @@ export function Feedback(): ReactNode {
                   href: "#overlays",
                   title: "Magellan",
                   question: "Which way did Magellan go?",
-                  thumbnail: <MapPreview />,
+                  updatedAt: "Dec 19, 14:20",
                 },
               ]}
               onNewChat={() => {}}

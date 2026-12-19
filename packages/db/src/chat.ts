@@ -5,6 +5,7 @@ export interface ChatRecord {
   readonly id: string;
   readonly title: string | null;
   readonly question: string;
+  readonly updatedAt: Date;
 }
 
 const maxQuestionLength = 500;
@@ -34,7 +35,7 @@ export async function titleChat(userId: string, id: string, title: string): Prom
 /** A person's chats, most recently used first. */
 export async function listChats(userId: string): Promise<readonly ChatRecord[]> {
   const { rows } = await database.query<ChatRecord>(
-    "select id, title, question from chat where user_id = $1 order by updated_at desc limit $2",
+    'select id, title, question, updated_at as "updatedAt" from chat where user_id = $1 order by updated_at desc limit $2',
     [userId, maxListedChats],
   );
   return rows;

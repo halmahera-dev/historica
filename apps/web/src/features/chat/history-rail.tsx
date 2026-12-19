@@ -2,8 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { BubbleChatIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
 import { useAccount } from "@/features/auth/account";
@@ -12,13 +10,26 @@ import { ChatRail } from "@/features/chat/chat-rail";
 import type { ChatSummary } from "@/features/chat/chat-rail";
 import type { ChatRecord } from "@workspace/db/chat";
 
-function summarize({ id, title, question }: ChatRecord): ChatSummary {
+const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function formatChatTime(value: Date | string): string {
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : dateTimeFormat.format(date);
+}
+
+function summarize({ id, title, question, updatedAt }: ChatRecord): ChatSummary {
   return {
     id,
     href: `/c/${encodeURIComponent(id)}`,
     title: title ?? question,
     question,
-    thumbnail: <HugeiconsIcon icon={BubbleChatIcon} strokeWidth={1.8} />,
+    updatedAt: formatChatTime(updatedAt),
   };
 }
 
