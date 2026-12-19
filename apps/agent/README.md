@@ -25,10 +25,4 @@ To learn more about eve, explore these resources:
 
 ## Deploy on Vercel
 
-Deploy your agent to [Vercel](https://vercel.com) from the project root:
-
-```bash
-eve deploy
-```
-
-`eve deploy` links a Vercel project if needed and deploys the agent to production. See the [eve deployment documentation](https://eve.dev/docs/guides/deployment/vercel) for authentication, environment variables, and deployment options.
+This agent does not deploy on its own. It ships with the web app as the `historica-eve` service in the root [`vercel.json`](../../vercel.json). Run `bun run deploy` at the repository root, not `eve deploy` here. See [Deploy](../../README.md#deploy) for the setup.

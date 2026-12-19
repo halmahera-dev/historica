@@ -1,0 +1,27 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "historica-eve": {
+      "root": "apps/agent",
+      "framework": "eve"
+    },
+    "historica-web": {
+      "root": "apps/web",
+      "framework": "nextjs"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/eve/v1/(.*)",
+      "destination": {
+        "service": "historica-eve"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "historica-web"
+      }
+    }
+  ]
+}

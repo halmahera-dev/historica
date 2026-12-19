@@ -8,7 +8,6 @@
   },
   "scripts": {
     "build": "eve build",
-    "deploy": "eve deploy",
     "dev": "eve dev --no-ui",
     "dev:tui": "eve dev",
     "eval": "eve eval",
