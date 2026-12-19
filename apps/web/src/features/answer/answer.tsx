@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Renderer } from "@openuidev/react-lang";
 
+import { ImageStreamingProvider } from "@/features/answer/components/images";
 import { FollowUpProvider } from "@/features/answer/components/narrative";
 import { sagaLibrary } from "@/features/answer/library";
 
@@ -21,8 +22,10 @@ export function Answer({
   readonly onFollowUp?: ((prompt: string) => void) | null;
 }): ReactNode {
   return (
-    <FollowUpProvider onSelect={onFollowUp}>
-      <Renderer response={program} library={sagaLibrary} isStreaming={isStreaming} />
-    </FollowUpProvider>
+    <ImageStreamingProvider isStreaming={isStreaming}>
+      <FollowUpProvider onSelect={onFollowUp}>
+        <Renderer response={program} library={sagaLibrary} isStreaming={isStreaming} />
+      </FollowUpProvider>
+    </ImageStreamingProvider>
   );
 }

@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 
 import { useState } from "react";
 
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
 import { SpanRangeChart } from "@workspace/ui/components/historical-charts";
 import { cn } from "@workspace/ui/lib/utils";
 
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import { usePlayback, useView } from "./playback";
 import {
   DetailBar,
@@ -28,6 +30,7 @@ interface TimelineEvent {
   readonly detail?: string;
   readonly highlight: boolean;
   readonly certainty: DateCertainty;
+  readonly icon?: HistoricalIconId;
 }
 
 interface LifespanItem {
@@ -61,6 +64,7 @@ function parseTimelineEvent(raw: unknown): TimelineEvent | null {
     detail: readText(raw["detail"]),
     highlight: readBoolean(raw["highlight"]),
     certainty: parseCertainty(raw["certainty"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -244,7 +248,18 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
                 {event.label}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-medium text-foreground">{event.title}</span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  {event.icon ? (
+                    <HistoricalIcon
+                      name={event.icon}
+                      size={13}
+                      className={
+                        active || event.highlight ? "text-brand-text" : "text-muted-foreground"
+                      }
+                    />
+                  ) : null}
+                  <span>{event.title}</span>
+                </span>
                 {event.detail ? (
                   <span className="type-caption text-muted-foreground">{event.detail}</span>
                 ) : null}
@@ -444,7 +459,18 @@ export function PeriodZoomView({ props }: { readonly props: Record<string, unkno
                 {event.label}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-medium text-foreground">{event.title}</span>
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  {event.icon ? (
+                    <HistoricalIcon
+                      name={event.icon}
+                      size={13}
+                      className={
+                        active || event.highlight ? "text-brand-text" : "text-muted-foreground"
+                      }
+                    />
+                  ) : null}
+                  <span>{event.title}</span>
+                </span>
                 {event.detail ? (
                   <span className="type-caption text-muted-foreground">{event.detail}</span>
                 ) : null}

@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { useIsStreaming } from "@openuidev/react-lang";
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { z } from "zod";
 
 import { Badge } from "@workspace/ui/components/badge";
@@ -29,6 +28,21 @@ const imageResponseSchema = z.object({
 const imageCache = new Map<string, ResolvedImage | null>();
 const typingPauseMs = 350;
 
+const ImageStreamingContext = createContext(false);
+
+/** Passes the current streaming state to image resolvers without requiring an active OpenUI renderer. */
+export function ImageStreamingProvider({
+  isStreaming,
+  children,
+}: {
+  readonly isStreaming: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <ImageStreamingContext.Provider value={isStreaming}>{children}</ImageStreamingContext.Provider>
+  );
+}
+
 async function fetchResolvedImage(
   query: string,
   signal: AbortSignal,
@@ -49,7 +63,7 @@ type ImageState =
 
 function useResolvedImage(rawQuery: string | undefined): ImageState {
   const query = rawQuery?.trim() ?? "";
-  const pauseMs = useIsStreaming() ? typingPauseMs : 0;
+  const pauseMs = useContext(ImageStreamingContext) ? typingPauseMs : 0;
   const [result, setResult] = useState<{
     readonly query: string;
     readonly image: ResolvedImage | null;

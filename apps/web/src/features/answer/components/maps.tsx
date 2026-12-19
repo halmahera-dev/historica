@@ -4,9 +4,13 @@ import type { ReactNode } from "react";
 
 import { lazy, Suspense, useMemo, useState } from "react";
 
+import type { BorderSnapshotMeta } from "@workspace/answer/borders";
+import { formatBorderYear } from "@workspace/answer/borders";
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import type { MapCanvasPoint } from "./map-canvas";
 import { useApproach, usePlayback } from "./playback";
 import {
@@ -31,6 +35,7 @@ interface RouteStop {
   readonly year?: string;
   readonly detail?: string;
   readonly value?: number;
+  readonly icon?: HistoricalIconId;
 }
 
 interface WorldPinItem {
@@ -40,6 +45,21 @@ interface WorldPinItem {
   readonly era?: string;
   readonly note?: string;
   readonly highlight: boolean;
+  readonly icon?: HistoricalIconId;
+}
+
+function parsePolities(raw: unknown): readonly string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  const names: string[] = [];
+  for (const entry of raw) {
+    const text = readText(entry);
+    if (text) {
+      names.push(text);
+    }
+  }
+  return names;
 }
 
 function parseRouteStop(raw: unknown): RouteStop | null {
@@ -59,6 +79,7 @@ function parseRouteStop(raw: unknown): RouteStop | null {
     year: readText(raw["year"]),
     detail: readText(raw["detail"]),
     value: readNumber(raw["value"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -79,7 +100,49 @@ function parseWorldPin(raw: unknown): WorldPinItem | null {
     era: readText(raw["era"]),
     note: readText(raw["note"]),
     highlight: readBoolean(raw["highlight"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
+}
+
+function BorderScrubber({
+  startYear,
+  endYear,
+  value,
+  snapshotLabel,
+  onChange,
+}: {
+  readonly startYear: number;
+  readonly endYear: number;
+  readonly value: number;
+  readonly snapshotLabel?: string;
+  readonly onChange: (year: number) => void;
+}): ReactNode {
+  const min = Math.min(startYear, endYear);
+  const max = Math.max(startYear, endYear);
+  if (max <= min) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1.5 rounded-2xl bg-accent px-3.5 py-2.5">
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span className="tabular-nums">{formatBorderYear(min)}</span>
+        <span className="font-medium text-brand-text tabular-nums">
+          {snapshotLabel ? `Borders: c. ${snapshotLabel}` : `Year: ${formatBorderYear(value)}`}
+        </span>
+        <span className="tabular-nums">{formatBorderYear(max)}</span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={1}
+        value={value}
+        aria-label="Historical border year"
+        onChange={(event) => onChange(Number(event.target.value))}
+        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-border accent-brand"
+      />
+    </div>
+  );
 }
 
 function MapSlot({
@@ -281,9 +344,15 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
   const metricLabel = readText(props["metricLabel"]);
   const stops = useMemo(() => readArray(props["stops"], parseRouteStop), [props]);
   const closedLoop = readBoolean(props["closedLoop"]);
+  const borderStart = readNumber(props["year"]);
+  const borderEnd = readNumber(props["endYear"]);
+  const highlightPolities = useMemo(() => parsePolities(props["highlightPolities"]), [props]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [scrubYear, setScrubYear] = useState<number | null>(null);
+  const [snapshotMeta, setSnapshotMeta] = useState<BorderSnapshotMeta | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
+  const activeBorderYear = scrubYear ?? borderStart;
   const legs = useMemo(() => buildRouteLegs(stops, closedLoop), [stops, closedLoop]);
   const playback = usePlayback(legs.length * 2 + 1, legMs);
   const drawnLegs = Math.ceil(playback.step / 2);
@@ -325,11 +394,20 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
       title={title}
       view={playback}
       action={
-        stops.length > 0 ? (
-          <Badge variant="brand">
-            <span className="tabular-nums">{`${stops.length} stops`}</span>
-          </Badge>
-        ) : null
+        <div className="flex items-center gap-1.5">
+          {activeBorderYear !== undefined ? (
+            <Badge variant="secondary">
+              <span className="tabular-nums">
+                {snapshotMeta ? `c. ${snapshotMeta.label}` : formatBorderYear(activeBorderYear)}
+              </span>
+            </Badge>
+          ) : null}
+          {stops.length > 0 ? (
+            <Badge variant="brand">
+              <span className="tabular-nums">{`${stops.length} stops`}</span>
+            </Badge>
+          ) : null}
+        </div>
       }
     >
       {mapUnavailable ? (
@@ -342,11 +420,24 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
             showRoute
             closedLoop={closedLoop}
             drawnLegs={drawnLegs}
+            borderYear={activeBorderYear}
+            highlightPolities={highlightPolities}
+            onSnapshotLoaded={setSnapshotMeta}
             onSelect={pick}
             onUnavailable={() => setMapUnavailable(true)}
           />
         </MapSlot>
       )}
+
+      {borderStart !== undefined && borderEnd !== undefined ? (
+        <BorderScrubber
+          startYear={borderStart}
+          endYear={borderEnd}
+          value={activeBorderYear ?? borderStart}
+          snapshotLabel={snapshotMeta?.label}
+          onChange={setScrubYear}
+        />
+      ) : null}
 
       {activeStop ? (
         <DetailBar
@@ -378,12 +469,23 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
                     : "bg-accent text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span className="tabular-nums">{index + 1}</span>
+                {stop.icon ? (
+                  <HistoricalIcon name={stop.icon} size={12} />
+                ) : (
+                  <span className="tabular-nums">{index + 1}</span>
+                )}
                 <span>{stop.name}</span>
               </button>
             );
           })}
         </div>
+      ) : null}
+
+      {activeBorderYear !== undefined ? (
+        <p className="px-1 text-xs text-faint-foreground">
+          Borders from Cliopatria (Seshat Global History Databank), CC-BY 4.0. Tap a region to
+          inspect.
+        </p>
       ) : null}
     </VisualPanel>
   );
@@ -393,9 +495,15 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
 export function WorldPinView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
   const pins = useMemo(() => readArray(props["pins"], parseWorldPin), [props]);
+  const borderStart = readNumber(props["year"]);
+  const borderEnd = readNumber(props["endYear"]);
+  const highlightPolities = useMemo(() => parsePolities(props["highlightPolities"]), [props]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [scrubYear, setScrubYear] = useState<number | null>(null);
+  const [snapshotMeta, setSnapshotMeta] = useState<BorderSnapshotMeta | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
+  const activeBorderYear = scrubYear ?? borderStart;
   const defaultIndex = Math.max(
     0,
     pins.findIndex((pin) => pin.highlight),
@@ -424,13 +532,22 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
     <VisualPanel
       title={title}
       action={
-        pins.length > 0 ? (
-          <Badge variant="secondary">
-            <span className="tabular-nums">
-              {`${pins.length} ${pins.length === 1 ? "place" : "places"}`}
-            </span>
-          </Badge>
-        ) : null
+        <div className="flex items-center gap-1.5">
+          {activeBorderYear !== undefined ? (
+            <Badge variant="brand">
+              <span className="tabular-nums">
+                {snapshotMeta ? `c. ${snapshotMeta.label}` : formatBorderYear(activeBorderYear)}
+              </span>
+            </Badge>
+          ) : null}
+          {pins.length > 0 ? (
+            <Badge variant="secondary">
+              <span className="tabular-nums">
+                {`${pins.length} ${pins.length === 1 ? "place" : "places"}`}
+              </span>
+            </Badge>
+          ) : null}
+        </div>
       }
     >
       {mapUnavailable ? (
@@ -440,11 +557,24 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
           <LazyMapCanvas
             ariaLabel={title ?? "World locator map"}
             points={mapPoints}
+            borderYear={activeBorderYear}
+            highlightPolities={highlightPolities}
+            onSnapshotLoaded={setSnapshotMeta}
             onSelect={setSelectedIndex}
             onUnavailable={() => setMapUnavailable(true)}
           />
         </MapSlot>
       )}
+
+      {borderStart !== undefined && borderEnd !== undefined ? (
+        <BorderScrubber
+          startYear={borderStart}
+          endYear={borderEnd}
+          value={activeBorderYear ?? borderStart}
+          snapshotLabel={snapshotMeta?.label}
+          onChange={setScrubYear}
+        />
+      ) : null}
 
       {activePin ? (
         <DetailBar title={activePin.name} note={activePin.note} meta={activePin.era} />
@@ -467,11 +597,19 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
                     : "bg-accent text-muted-foreground hover:text-foreground",
                 )}
               >
+                {pin.icon ? <HistoricalIcon name={pin.icon} size={12} /> : null}
                 <span>{pin.name}</span>
               </button>
             );
           })}
         </div>
+      ) : null}
+
+      {activeBorderYear !== undefined ? (
+        <p className="px-1 text-xs text-faint-foreground">
+          Borders from Cliopatria (Seshat Global History Databank), CC-BY 4.0. Tap a region to
+          inspect.
+        </p>
       ) : null}
     </VisualPanel>
   );

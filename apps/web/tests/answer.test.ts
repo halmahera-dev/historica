@@ -9,6 +9,12 @@ import {
   hasAntimeridianCrossing,
   projectLonLat,
 } from "@/features/answer/components/world-svg";
+import {
+  formatBorderYear,
+  selectBorderRange,
+  selectBorderSnapshot,
+} from "@workspace/answer/borders";
+import type { BorderIndex } from "@workspace/answer/borders";
 import { examplePrograms } from "@workspace/answer/examples";
 import {
   answerTitle,
@@ -21,8 +27,8 @@ import type { TranscriptMessage } from "@/features/chat/transcript";
 
 const storyProgram = [
   `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
-  `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
-  `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
+  `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", world)`,
+  `world = WorldPin("Departure ports", [{ name: "Seville", lat: 37.39, lon: -5.98, highlight: true, icon: "ship" }], 1519)`,
   `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
   `voyage = RouteMap("The westward track", [{ name: "Seville", lat: 37.39, lon: -5.98, year: "1519" }, { name: "Guam", lat: 13.44, lon: 144.79, year: "1521" }], true)`,
   `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)`,
@@ -53,11 +59,21 @@ describe("openui gate", () => {
       `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles", "false")`,
       `SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
       `SeriesChart("Denarius silver content", "% silver", [{ label: "64 AD", value: 93.5 }, { label: "194 AD", value: 50, highlight: true }, { label: "270 AD", value: 5, highlight: true }])`,
+      `RankBars("Ancient cities", "residents", [{ name: "Rome", value: 1000000, icon: "colosseum", highlight: true }, { name: "Alexandria", value: 400000 }])`,
+      `ComparisonMatrix("Athens vs Sparta", ["Athens", "Sparta"], [{ label: "Navy", icon: "sailboat", cells: [{ text: "Strong", state: "yes" }, { text: "Weak", state: "no" }] }])`,
+      `FlowDiagram("Trade flow", [{ id: "a", label: "East", icon: "temple" }, { id: "b", label: "West", icon: "colosseum" }], [{ from: "a", to: "b", label: "Silk", weight: 2 }])`,
+      `StatGrid([{ label: "Ships", value: "5", icon: "ship" }])`,
       `ImageCard("RMS Titanic", "RMS Titanic", "Southampton, 1912", "Wikimedia Commons")`,
       `ImagePair("Two ancient sites", "Pompeii", "Pompeii", "Great Pyramid", "Great Pyramid of Giza")`,
     ];
     for (const visual of visuals) {
-      const withVisual = storyProgram.replace(
+      const base = visual.startsWith("WorldPin(")
+        ? storyProgram.replace(
+            `world = WorldPin("Departure ports", [{ name: "Seville", lat: 37.39, lon: -5.98, highlight: true, icon: "ship" }], 1519)`,
+            `world = ScaleCompare("Fleet", "ships", [{ name: "Out", value: 5, silhouette: "ship" }, { name: "Back", value: 1, silhouette: "ship", highlight: true }])`,
+          )
+        : storyProgram;
+      const withVisual = base.replace(
         `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
         `outcome = ${visual}`,
       );
@@ -74,15 +90,51 @@ describe("openui gate", () => {
     expect(validateOpenUI(missingVisual).drawable).toBe(true);
   });
 
+  it("accepts a short narrative heading on Beat and rejects long or excited ones", () => {
+    const withHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "Blocking the east forced a three-year detour west")`,
+    );
+    expect(validateOpenUI(withHeading).errors).toEqual([]);
+
+    const excitedHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "A daring race across the ocean!")`,
+    );
+    expect(validateOpenUI(excitedHeading).valid).toBe(false);
+
+    const longHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "Because Portugal held every eastern port along Africa the fleet had to gamble on crossing an unknown ocean west")`,
+    );
+    expect(validateOpenUI(longHeading).valid).toBe(false);
+  });
+
   it("rejects duplicate visual component types in one Spread", () => {
     const duplicateVisual = storyProgram.replace(
       `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
-      `outcome = StatGrid([{ label: "Lost", value: "252" }])`,
+      `outcome = WorldPin("Other port", [{ name: "Lisbon", lat: 38.72, lon: -9.14 }])`,
     );
     const result = validateOpenUI(duplicateVisual);
     expect(result.valid).toBe(false);
     expect(result.drawable).toBe(true);
-    expect(result.errors.some((error) => error.includes("Do not repeat StatGrid"))).toBe(true);
+    expect(result.errors.some((error) => error.includes("Do not repeat WorldPin"))).toBe(true);
+  });
+
+  it("rejects a Spread with fewer than 2 graphic visuals", () => {
+    const boxHeavy = [
+      `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
+      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
+      `stats = StatGrid([{ label: "Ships", value: "5" }])`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", contrast)`,
+      `contrast = ThenVsNow("Fleet size", "1519", "5 ships", "1522", "1 ship")`,
+      `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)`,
+      `outcome = CauseChain("Why they survived", [{ title: "Elcano took command", year: "1521" }])`,
+    ].join("\n");
+    const result = validateOpenUI(boxHeavy);
+    expect(result.valid).toBe(false);
+    expect(result.drawable).toBe(true);
+    expect(result.errors.some((error) => error.includes("at least 2 graphic visuals"))).toBe(true);
   });
 
   it("rejects a reply missing a beat", () => {
@@ -96,8 +148,8 @@ describe("openui gate", () => {
 
   it("rejects an opening beat with no number", () => {
     const noNumber = storyProgram.replace(
-      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
-      `opening = Beat("Several ships left Spain long ago, and very few sailors returned.", stats)`,
+      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", world)`,
+      `opening = Beat("Several ships left Spain long ago, and very few sailors returned.", world)`,
     );
     expect(validateOpenUI(noNumber).valid).toBe(false);
   });
@@ -397,6 +449,33 @@ describe("chat title", () => {
   it("names nothing after an answer that fails the gate", () => {
     expect(answerTitle("Magellan went west.")).toBeNull();
     expect(answerTitle(storyProgram.slice(0, 120))).toBeNull();
+  });
+});
+
+describe("historical borders index", () => {
+  const sampleIndex: BorderIndex = {
+    source: "Cliopatria",
+    license: "CC-BY 4.0",
+    snapshots: [
+      { year: -500, label: "500 BC", file: "borders-500bc.geojson", featureCount: 44 },
+      { year: -200, label: "200 BC", file: "borders-200bc.geojson", featureCount: 39 },
+      { year: 100, label: "100 AD", file: "borders-100ad.geojson", featureCount: 40 },
+      { year: 1492, label: "1492", file: "borders-1492ad.geojson", featureCount: 124 },
+      { year: 1914, label: "1914", file: "borders-1914ad.geojson", featureCount: 75 },
+    ],
+  };
+
+  it("picks the nearest snapshot including negative BC years", () => {
+    expect(selectBorderSnapshot(sampleIndex, -218)?.year).toBe(-200);
+    expect(selectBorderSnapshot(sampleIndex, 79)?.year).toBe(100);
+    expect(selectBorderSnapshot(sampleIndex, 1519)?.year).toBe(1492);
+    expect(formatBorderYear(-200)).toBe("200 BC");
+    expect(formatBorderYear(79)).toBe("79 AD");
+    expect(formatBorderYear(1914)).toBe("1914");
+  });
+
+  it("returns snapshots spanning a comparison range", () => {
+    expect(selectBorderRange(sampleIndex, -250, 150).map((s) => s.year)).toEqual([-200, 100]);
   });
 });
 

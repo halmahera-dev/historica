@@ -2,7 +2,7 @@ import type { ParseResult } from "@openuidev/lang-core";
 
 import { createParser, split, tokenize } from "@openuidev/lang-core";
 
-import { serverSpecLibrary } from "./spec";
+import { serverSpecLibrary, visualTierByName } from "./spec";
 
 /** Result of checking a completed reply. A `drawable` one can be shown, though its writing may still break Saga's rules. */
 export interface OpenUIValidation {
@@ -140,11 +140,27 @@ function writingErrors(root: ParsedElement): string[] {
   const mode = root.props["mode"];
   const isPlain = mode === "plain";
   const seenVisuals = new Set<string>();
+  let graphicCount = 0;
+  const editorialNames: string[] = [];
   const errors = slotsOf(mode).flatMap((slot) => {
     const text = beatText(root, slot);
     const beatErrors = text === null ? [] : validateBeatText(slot, text, isPlain);
     if (!isPlain) {
-      const visual = asElement(asElement(root.props[slot])?.props["visual"]);
+      const beatEl = asElement(root.props[slot]);
+      const rawHeading = beatEl?.props["heading"];
+      if (typeof rawHeading === "string" && rawHeading.trim() !== "") {
+        const heading = rawHeading.trim();
+        if (exclamationPattern.test(heading)) {
+          beatErrors.push(`Do not use "!" in the ${slot} Beat heading.`);
+        }
+        const headingWords = countWords(heading);
+        if (headingWords > 14) {
+          beatErrors.push(
+            `The ${slot} Beat heading is ${headingWords} words. Keep it to 14 words or fewer so it reads as a short story bridge.`,
+          );
+        }
+      }
+      const visual = asElement(beatEl?.props["visual"]);
       if (visual === null) {
         beatErrors.push(`The ${slot} Beat needs a visual component.`);
       } else if (seenVisuals.has(visual.typeName)) {
@@ -153,10 +169,21 @@ function writingErrors(root: ParsedElement): string[] {
         );
       } else {
         seenVisuals.add(visual.typeName);
+        const tier = visualTierByName[visual.typeName];
+        if (tier === "graphic") {
+          graphicCount += 1;
+        } else if (tier === "editorial") {
+          editorialNames.push(visual.typeName);
+        }
       }
     }
     return beatErrors;
   });
+  if (!isPlain && seenVisuals.size === beatSlots.length && graphicCount < 2) {
+    errors.push(
+      `Use at least 2 graphic visuals (maps, charts, diagrams, or images) and at most 1 editorial card per Spread. Found ${graphicCount} graphic and ${editorialNames.length} editorial (${editorialNames.join(", ")}).`,
+    );
+  }
   const closingVisual = asElement(asElement(root.props["closing"])?.props["visual"]);
 
   if (mode === "person" && asElement(root.props["witness"])?.typeName !== "Witness") {

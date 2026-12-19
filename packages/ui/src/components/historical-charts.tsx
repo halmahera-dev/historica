@@ -10,6 +10,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ReferenceArea,
   XAxis,
   YAxis,
@@ -42,6 +43,14 @@ export interface SpanRangeDatum {
   readonly range: readonly [number, number];
   readonly highlight: boolean;
   readonly certainty: "exact" | "approx" | "disputed";
+}
+
+/** One ranked bar entry in a sorted horizontal bar chart. */
+export interface RankBarDatum {
+  readonly name: string;
+  readonly value: number;
+  readonly displayValue: string;
+  readonly highlight: boolean;
 }
 
 function SeriesDot({
@@ -404,6 +413,79 @@ export function SpanRangeChart({
             if (typeof index === "number") onSelect(index);
           }}
         />
+      </BarChart>
+    </ChartContainer>
+  );
+}
+
+/** shadcn + Recharts horizontal bar chart for ranked historical quantities. */
+export function RankBarChart({
+  items,
+  unit,
+  activeIndex,
+  onSelect,
+}: {
+  readonly items: readonly RankBarDatum[];
+  readonly unit: string;
+  readonly activeIndex: number;
+  readonly onSelect: (index: number) => void;
+}): ReactNode {
+  const height = Math.max(112, items.length * 38 + 20);
+  const config = {
+    value: { label: unit || "Value", color: "var(--brand)" },
+  } satisfies ChartConfig;
+  const maxVal = Math.max(1, ...items.map((item) => item.value));
+  const chartStyle: CSSProperties & { readonly "--rank-h": string } = {
+    "--rank-h": `${height}px`,
+  };
+
+  return (
+    <ChartContainer config={config} style={chartStyle} className="aspect-auto h-(--rank-h) w-full">
+      <BarChart
+        data={[...items]}
+        layout="vertical"
+        accessibilityLayer
+        margin={{ top: 4, right: 16, bottom: 4, left: 0 }}
+        barCategoryGap={8}
+      >
+        <CartesianGrid horizontal={false} strokeDasharray="3 4" />
+        <XAxis type="number" hide domain={[0, maxVal]} />
+        <YAxis
+          type="category"
+          dataKey="name"
+          width={118}
+          tickLine={false}
+          axisLine={false}
+          tickMargin={6}
+        />
+        <ChartTooltip
+          cursor={{ fill: "var(--foreground)", opacity: 0.04 }}
+          content={<ChartTooltipContent hideIndicator />}
+        />
+        <Bar
+          dataKey="value"
+          barSize={18}
+          radius={[4, 8, 8, 4]}
+          isAnimationActive={false}
+          className="cursor-pointer"
+          onClick={(_data, index) => {
+            if (typeof index === "number") onSelect(index);
+          }}
+          onMouseEnter={(_data, index) => {
+            if (typeof index === "number") onSelect(index);
+          }}
+        >
+          {items.map((item, index) => {
+            const accented = index === activeIndex || item.highlight;
+            return (
+              <Cell
+                key={`${item.name}-${index}`}
+                fill={accented ? "var(--brand)" : "var(--chart-2)"}
+                fillOpacity={accented ? 0.92 : 0.56}
+              />
+            );
+          })}
+        </Bar>
       </BarChart>
     </ChartContainer>
   );

@@ -7,9 +7,11 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useRenderNode } from "@openuidev/react-lang";
 import { createContext, useContext, useMemo, useState } from "react";
 
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import { WitnessPortrait } from "./images";
 import { usePlayback, useView } from "./playback";
 import {
@@ -61,12 +63,14 @@ interface SuccessionNode {
   readonly span?: string;
   readonly parent?: string;
   readonly highlight: boolean;
+  readonly icon?: HistoricalIconId;
 }
 
 interface CauseStep {
   readonly title: string;
   readonly year?: string;
   readonly outcome?: string;
+  readonly icon?: HistoricalIconId;
 }
 
 function parseSuccessionNode(raw: unknown): SuccessionNode | null {
@@ -83,6 +87,7 @@ function parseSuccessionNode(raw: unknown): SuccessionNode | null {
     span: readText(raw["span"]),
     parent: readText(raw["parent"]),
     highlight: readBoolean(raw["highlight"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -98,6 +103,7 @@ function parseCauseStep(raw: unknown): CauseStep | null {
     title,
     year: readText(raw["year"]),
     outcome: readText(raw["outcome"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -288,7 +294,7 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
         ) : null
       }
     >
-      <ol className="flex flex-col gap-2">
+      <ol className="relative flex flex-col gap-1.5 rounded-3xl bg-accent p-3.5">
         {nodes.map((node, index) => {
           const depth = depths[index] ?? 0;
           const indentClass = indentClasses[depth] ?? "pl-0";
@@ -298,49 +304,63 @@ export function SuccessionView({ props }: { readonly props: Record<string, unkno
             <li
               key={`${node.name}-${index}`}
               data-reached={playback.seen && index <= playback.step}
-              className={cn("flex story-step flex-col", indentClass)}
+              className={cn("relative flex story-step flex-col", indentClass)}
             >
               <button
                 type="button"
                 aria-pressed={active}
                 onClick={() => pick(index)}
                 className={cn(
-                  "flex w-full pressable flex-wrap items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  "flex w-full pressable items-center justify-between gap-2 rounded-2xl px-3 py-2 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   accented
-                    ? "bg-brand/12 inset-ring-1 inset-ring-brand/24"
-                    : "bg-surface-raised hover:bg-accent",
+                    ? "bg-card shadow-card inset-ring-1 inset-ring-brand/30"
+                    : "bg-card/70 hover:bg-card",
                 )}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
                   {depth > 0 ? (
                     <span
-                      className="h-3 w-3 rounded-bl-md border-b border-l border-border"
+                      className="-ml-1 h-4 w-3 shrink-0 rounded-bl-md border-b border-l border-brand/45"
                       aria-hidden
                     />
                   ) : null}
-                  <div className="flex flex-col">
+                  <span
+                    className={cn(
+                      "flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium",
+                      accented
+                        ? "bg-brand text-brand-foreground"
+                        : "bg-accent text-muted-foreground",
+                    )}
+                  >
+                    {node.icon ? (
+                      <HistoricalIcon name={node.icon} size={13} />
+                    ) : (
+                      computeInitials(node.name)
+                    )}
+                  </span>
+                  <div className="flex min-w-0 flex-col">
                     <span
                       className={cn(
-                        "text-sm font-medium",
+                        "truncate text-sm font-medium",
                         accented ? "text-brand-text" : "text-foreground",
                       )}
                     >
                       {node.name}
                     </span>
                     {node.role ? (
-                      <span className="type-caption text-muted-foreground">{node.role}</span>
+                      <span className="truncate text-xs text-muted-foreground">{node.role}</span>
                     ) : null}
                   </div>
                 </div>
                 {node.span ? (
-                  <Badge variant={accented ? "brand" : "secondary"}>
+                  <Badge variant={accented ? "brand" : "secondary"} className="shrink-0">
                     <span className="tabular-nums">{node.span}</span>
                   </Badge>
                 ) : null}
               </button>
               {!hasParents && index < nodes.length - 1 ? (
-                <div className="flex justify-start pt-1 pl-4 text-faint-foreground" aria-hidden>
-                  <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
+                <div className="flex justify-start py-0.5 pl-3 text-brand/60" aria-hidden>
+                  <HugeiconsIcon icon={ArrowDown01Icon} size={12} strokeWidth={2} />
                 </div>
               ) : null}
             </li>
@@ -374,54 +394,69 @@ export function CauseChainView({ props }: { readonly props: Record<string, unkno
 
   return (
     <VisualPanel title={title} view={playback}>
-      <ol className="flex flex-col gap-2">
+      <ol className="flex flex-col rounded-3xl bg-accent p-3.5">
         {steps.map((step, index) => {
           const active = index === activeIndex;
+          const last = index === steps.length - 1;
           return (
             <li
               key={`${step.title}-${index}`}
               data-reached={playback.seen && index <= playback.step}
-              className="flex story-step flex-col gap-2"
+              className="relative flex story-step gap-3"
             >
+              <div className="flex flex-col items-center">
+                <button
+                  type="button"
+                  aria-label={`Step ${index + 1}: ${step.title}`}
+                  aria-pressed={active}
+                  onClick={() => pick(index)}
+                  className={cn(
+                    "relative z-10 flex size-8 shrink-0 pressable items-center justify-center rounded-full text-xs font-medium shadow-card transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                    active ? "bg-brand text-brand-foreground" : "bg-card text-brand-text",
+                  )}
+                >
+                  {step.icon ? (
+                    <HistoricalIcon name={step.icon} size={14} />
+                  ) : (
+                    <span className="tabular-nums">{index + 1}</span>
+                  )}
+                </button>
+                {!last ? (
+                  <span aria-hidden className="my-1 flex flex-1 flex-col items-center justify-end">
+                    <span className="w-0.5 flex-1 bg-brand/35" />
+                    <HugeiconsIcon
+                      icon={ArrowDown01Icon}
+                      size={12}
+                      strokeWidth={2}
+                      className="-mt-1.5 text-brand/60"
+                    />
+                  </span>
+                ) : null}
+              </div>
               <button
                 type="button"
                 aria-pressed={active}
                 onClick={() => pick(index)}
                 className={cn(
-                  "flex w-full pressable items-start gap-3 rounded-2xl p-3.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  "mb-2 flex min-w-0 flex-1 pressable flex-col gap-0.5 rounded-2xl px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   active
-                    ? "bg-surface-raised inset-ring-1 inset-ring-brand/24"
-                    : "bg-surface-raised hover:bg-accent",
+                    ? "bg-card shadow-card inset-ring-1 inset-ring-brand/24"
+                    : "hover:bg-card/60",
+                  last && "mb-0",
                 )}
               >
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
-                    active ? "bg-brand text-brand-foreground" : "bg-brand/12 text-brand-text",
-                  )}
-                >
-                  {index + 1}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium text-foreground">{step.title}</span>
-                    {step.year ? (
-                      <span className="text-xs text-muted-foreground tabular-nums">
-                        {step.year}
-                      </span>
-                    ) : null}
-                  </div>
-                  {step.outcome ? (
-                    <span className="type-caption text-muted-foreground">{step.outcome}</span>
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium text-foreground">{step.title}</span>
+                  {step.year ? (
+                    <Badge variant={active ? "brand" : "secondary"}>
+                      <span className="tabular-nums">{step.year}</span>
+                    </Badge>
                   ) : null}
                 </div>
+                {step.outcome ? (
+                  <span className="type-caption text-muted-foreground">{step.outcome}</span>
+                ) : null}
               </button>
-              {index < steps.length - 1 ? (
-                <div className="flex items-center gap-1.5 pl-3 text-faint-foreground" aria-hidden>
-                  <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.8} />
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-              ) : null}
             </li>
           );
         })}
@@ -565,16 +600,17 @@ export function MythView({ props }: { readonly props: Record<string, unknown> })
   );
 }
 
-/** Visual-first beat placing the visual above a crisp caption so the eye hits the drawing first. */
+/** Visual-first beat pairing a narrative bridge heading, a visual, and a crisp caption below. */
 export function BeatView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const renderNode = useRenderNode();
   const { index, mode, hasNext, witnessNames } = useContext(BeatSlotContext);
   const text = readText(props["text"]);
+  const heading = mode !== "plain" ? readText(props["heading"]) : undefined;
   const visual = props["visual"];
   const hasVisual = isRecord(visual);
   const { ref, seen } = useView();
 
-  if (!text && !hasVisual) {
+  if (!text && !hasVisual && !heading) {
     return null;
   }
 
@@ -585,6 +621,11 @@ export function BeatView({ props }: { readonly props: Record<string, unknown> })
 
   const content = (
     <div className="flex flex-col gap-3">
+      {heading ? (
+        <p className="px-1 text-base leading-snug font-medium tracking-tight text-pretty text-foreground">
+          {heading}
+        </p>
+      ) : null}
       {hasVisual ? renderNode(visual) : null}
       {text ? (
         <p className={captionClass}>
@@ -601,11 +642,11 @@ export function BeatView({ props }: { readonly props: Record<string, unknown> })
         data-seen={seen}
         className={hasNext ? "relative pb-10 pl-7 sm:pl-8" : "relative pl-7 sm:pl-8"}
       >
-        <span aria-hidden className="absolute top-2.5 left-0 size-2 rounded-full bg-brand" />
+        <span aria-hidden className="absolute top-2 left-0 size-2 rounded-full bg-brand" />
         {hasNext ? (
           <span
             aria-hidden
-            className="pointer-events-none absolute top-5 -bottom-2 left-1 w-px thread-draw -translate-x-1/2 bg-brand/45"
+            className="pointer-events-none absolute top-4.5 -bottom-2 left-1 w-px thread-draw -translate-x-1/2 bg-brand/45"
           />
         ) : null}
         {content}

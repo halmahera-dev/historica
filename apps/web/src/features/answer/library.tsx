@@ -11,11 +11,13 @@ import {
   TimelineView,
 } from "@/features/answer/components/chronology";
 import {
+  RankBarsView,
   ScaleCompareView,
   SplitBarView,
   StatGridView,
   ThenVsNowView,
 } from "@/features/answer/components/comparisons";
+import { ComparisonMatrixView, FlowDiagramView } from "@/features/answer/components/diagrams";
 import { ImageCardView, ImagePairView } from "@/features/answer/components/images";
 import { RouteMapView, WorldPinView } from "@/features/answer/components/maps";
 import {
@@ -35,6 +37,7 @@ const beatComponent = defineComponent({
   props: z.object({
     text: z.string().optional(),
     visual: componentMetadata.Beat.props.shape.visual,
+    heading: z.string().optional(),
   }),
   component: ({ props }) => <BeatView props={props} />,
 });
@@ -57,6 +60,7 @@ const mythComponent = defineComponent({
     belief: z.string().optional(),
     record: z.string().optional(),
     source: z.string().optional(),
+    verdict: z.enum(["false", "mostly-false", "partial", "disputed"]).optional(),
   }),
   component: ({ props }) => <MythView props={props} />,
 });
@@ -134,6 +138,18 @@ export const sagaLibrary: Library = createLibrary({
     defineComponent({
       ...componentMetadata.SeriesChart,
       component: ({ props }) => <SeriesChartView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.RankBars,
+      component: ({ props }) => <RankBarsView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.ComparisonMatrix,
+      component: ({ props }) => <ComparisonMatrixView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.FlowDiagram,
+      component: ({ props }) => <FlowDiagramView props={props} />,
     }),
     defineComponent({
       ...componentMetadata.ImageCard,
