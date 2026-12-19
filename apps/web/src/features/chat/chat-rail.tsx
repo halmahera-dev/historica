@@ -74,19 +74,15 @@ function ChatList({
                 onClick={onPick}
                 className="flex pressable flex-col gap-0.5 rounded-2xl px-3 py-2.5 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40"
               >
-                <span className="flex min-w-0 items-baseline justify-between gap-2">
-                  <span className="min-w-0 truncate text-sm font-medium text-foreground">
-                    {chat.title}
-                  </span>
-                  {chat.updatedAt ? (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {chat.updatedAt}
-                    </span>
-                  ) : null}
-                </span>
+                <span className="truncate text-sm font-medium text-foreground">{chat.title}</span>
                 {chat.question !== chat.title && (
                   <span className="truncate text-xs text-muted-foreground">{chat.question}</span>
                 )}
+                {chat.updatedAt ? (
+                  <span className="pt-0.5 text-xs text-faint-foreground tabular-nums">
+                    {chat.updatedAt}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}
