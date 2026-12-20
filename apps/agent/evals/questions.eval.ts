@@ -1,12 +1,21 @@
 import { defineEval } from "eve/evals";
-import { equals } from "eve/evals/expect";
+import { equals, satisfies } from "eve/evals/expect";
 
-import { validateOpenUI } from "@workspace/answer/program";
+import { beatVisuals, validateOpenUI } from "@workspace/answer/program";
+import { visualTierByName } from "@workspace/answer/spec";
 
 interface QuestionCase {
   readonly kind: string;
   readonly ask: readonly string[];
   readonly isPlain?: boolean;
+}
+
+function countGraphicVisuals(visuals: readonly string[]): number {
+  return visuals.filter((name) => visualTierByName[name] === "graphic").length;
+}
+
+function countEditorialVisuals(visuals: readonly string[]): number {
+  return visuals.filter((name) => visualTierByName[name] === "editorial").length;
 }
 
 const cases: readonly QuestionCase[] = [
@@ -56,9 +65,24 @@ export default cases.map(({ kind, ask, isPlain = false }) =>
         reply = turn.reply ?? "";
       }
       const { drawable, errors, result } = validateOpenUI(reply);
-      t.log(`${kind}: ${errors.join(" | ") || "clean"}\n${reply}`);
+      const visuals = beatVisuals(result);
+      t.log(`${kind}: ${visuals.join(" -> ")}\n${errors.join(" | ") || "clean"}\n${reply}`);
       t.check(drawable, equals(true));
       t.check(result?.root?.props["mode"] === "plain", equals(isPlain));
+      t.check(
+        visuals,
+        satisfies<readonly string[]>(
+          (names) => isPlain || countGraphicVisuals(names) >= 2,
+          "at least two graphic visuals",
+        ),
+      ).soft();
+      t.check(
+        visuals,
+        satisfies<readonly string[]>(
+          (names) => countEditorialVisuals(names) <= 1,
+          "at most one editorial card",
+        ),
+      ).soft();
       t.check(errors, equals([])).soft();
     },
   }),

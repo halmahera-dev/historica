@@ -3,8 +3,6 @@ import type { Library } from "@openuidev/lang-core";
 import { createLibrary, defineComponent } from "@openuidev/lang-core";
 import { z } from "zod";
 
-import { historicalIconSchema } from "./icons";
-
 /** Distinguishes visual-first graphic components from compact editorial text cards. */
 export type VisualTier = "graphic" | "editorial";
 
@@ -22,24 +20,28 @@ interface LeafComponentSpec<
 
 const certaintySchema = z.enum(["exact", "approx", "disputed"]);
 
+const iconSchema = z.string().optional();
+
 const routeStopSchema = z.object({
   name: z.string(),
-  lat: z.number(),
-  lon: z.number(),
+  place: z.string().optional(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   year: z.string().optional(),
   detail: z.string().optional(),
   value: z.number().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const worldPinSchema = z.object({
   name: z.string(),
-  lat: z.number(),
-  lon: z.number(),
+  place: z.string().optional(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   era: z.string().optional(),
   note: z.string().optional(),
   highlight: z.boolean().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const timelineEventSchema = z.object({
@@ -48,7 +50,7 @@ const timelineEventSchema = z.object({
   detail: z.string().optional(),
   highlight: z.boolean().optional(),
   certainty: certaintySchema.optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const lifespanSchema = z.object({
@@ -74,7 +76,7 @@ const statItemSchema = z.object({
   value: z.string(),
   sublabel: z.string().optional(),
   highlight: z.boolean().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const successionNodeSchema = z.object({
@@ -83,20 +85,35 @@ const successionNodeSchema = z.object({
   span: z.string().optional(),
   parent: z.string().optional(),
   highlight: z.boolean().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const causeStepSchema = z.object({
   title: z.string(),
   year: z.string().optional(),
   outcome: z.string().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
 });
 
 const seriesPointSchema = z.object({
   label: z.string(),
   value: z.number(),
   displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
+const pictogramGroupSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
+const realmSchema = z.object({
+  name: z.string(),
+  year: z.number().optional(),
   note: z.string().optional(),
   highlight: z.boolean().optional(),
 });
@@ -114,7 +131,7 @@ const rankItemSchema = z.object({
   value: z.number(),
   displayValue: z.string().optional(),
   note: z.string().optional(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
   highlight: z.boolean().optional(),
 });
 
@@ -125,14 +142,14 @@ const matrixCellSchema = z.object({
 
 const matrixRowSchema = z.object({
   label: z.string(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
   cells: z.array(matrixCellSchema),
 });
 
 const flowNodeSchema = z.object({
   id: z.string(),
   label: z.string(),
-  icon: historicalIconSchema.optional(),
+  icon: iconSchema,
   group: z.enum(["origin", "hub", "destination"]).optional(),
   highlight: z.boolean().optional(),
 });
@@ -148,15 +165,12 @@ const routeMapSpec = {
   name: "RouteMap",
   visualTier: "graphic",
   description:
-    "Vintage atlas map with an animated route, interactive waypoints, and historical border overlays when year is set (negative integer for BC). Optional endYear adds a border scrubber, highlightPolities accentuates named empires, value on stops scales leg thickness Minard-style, and icon adds a curated glyph.",
+    "Vintage atlas map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change, and icon adds a curated glyph. The app places each stop from Wikidata: write name as its English Wikipedia article title, or add place with that title when name differs. Give decimal lat (-90..90) and lon (-180..180) only for a spot with no article, such as open sea.",
   props: z.object({
     title: z.string(),
     stops: z.array(routeStopSchema),
     closedLoop: z.boolean().optional(),
     metricLabel: z.string().optional(),
-    year: z.number().optional(),
-    endYear: z.number().optional(),
-    highlightPolities: z.array(z.string()).optional(),
   }),
 } satisfies LeafComponentSpec;
 
@@ -164,13 +178,10 @@ const worldPinSpec = {
   name: "WorldPin",
   visualTier: "graphic",
   description:
-    "Vintage atlas locator map fitted to the pins with historical border overlays when year is set (negative integer for BC). Optional endYear adds a border scrubber, highlightPolities emphasizes named empires, and icon adds a curated glyph on each pin.",
+    "Vintage atlas locator map fitted to the pins showing where places, battles, or discoveries sat without a route line, with optional curated icons. Pins are placed like RouteMap stops: name or place is an English Wikipedia article title, and lat and lon are only for a spot with no article.",
   props: z.object({
     title: z.string(),
     pins: z.array(worldPinSchema),
-    year: z.number().optional(),
-    endYear: z.number().optional(),
-    highlightPolities: z.array(z.string()).optional(),
   }),
 } satisfies LeafComponentSpec;
 
@@ -239,8 +250,8 @@ const thenVsNowSpec = {
     nowValue: z.string(),
     thenDetail: z.string().optional(),
     nowDetail: z.string().optional(),
-    thenIcon: historicalIconSchema.optional(),
-    nowIcon: historicalIconSchema.optional(),
+    thenIcon: iconSchema,
+    nowIcon: iconSchema,
   }),
 } satisfies LeafComponentSpec;
 
@@ -360,6 +371,31 @@ const flowDiagramSpec = {
   }),
 } satisfies LeafComponentSpec;
 
+const pictogramSpec = {
+  name: "Pictogram",
+  visualTier: "graphic",
+  description:
+    "Isotype chart: rows of one repeated icon, each icon standing for the same count, so numbers of people, ships, soldiers, coins, or buildings read at a glance. 2 to 4 groups with positive values; the app picks how much one icon is worth.",
+  props: z.object({
+    title: z.string(),
+    icon: z.string(),
+    unit: z.string(),
+    groups: z.array(pictogramGroupSchema),
+  }),
+} satisfies LeafComponentSpec;
+
+const territoryMapSpec = {
+  name: "TerritoryMap",
+  visualTier: "graphic",
+  description:
+    "Historical map shading the land each realm held in one year, with borders from the Cliopatria atlas (3400 BC to 2024). Write each realm name as its English Wikipedia article title, such as Roman Empire or Mughal Empire. year is an integer, negative for BC; a realm can set its own year to show it at a second date. 1 to 4 realms.",
+  props: z.object({
+    title: z.string(),
+    year: z.number(),
+    realms: z.array(realmSchema),
+  }),
+} satisfies LeafComponentSpec;
+
 const imageCardSpec = {
   name: "ImageCard",
   visualTier: "graphic",
@@ -405,6 +441,8 @@ const quoteCardDef = defineComponent({ ...quoteCardSpec, component: stubRenderer
 const mythDef = defineComponent({ ...mythSpec, component: stubRenderer });
 const splitBarDef = defineComponent({ ...splitBarSpec, component: stubRenderer });
 const seriesChartDef = defineComponent({ ...seriesChartSpec, component: stubRenderer });
+const pictogramDef = defineComponent({ ...pictogramSpec, component: stubRenderer });
+const territoryMapDef = defineComponent({ ...territoryMapSpec, component: stubRenderer });
 const rankBarsDef = defineComponent({ ...rankBarsSpec, component: stubRenderer });
 const comparisonMatrixDef = defineComponent({ ...comparisonMatrixSpec, component: stubRenderer });
 const flowDiagramDef = defineComponent({ ...flowDiagramSpec, component: stubRenderer });
@@ -414,6 +452,7 @@ const imagePairDef = defineComponent({ ...imagePairSpec, component: stubRenderer
 const leafDefinitions = [
   routeMapDef,
   worldPinDef,
+  territoryMapDef,
   timelineDef,
   periodZoomDef,
   lifespansDef,
@@ -426,6 +465,7 @@ const leafDefinitions = [
   mythDef,
   splitBarDef,
   seriesChartDef,
+  pictogramDef,
   rankBarsDef,
   comparisonMatrixDef,
   flowDiagramDef,
@@ -436,6 +476,7 @@ const leafDefinitions = [
 const blockRefs = z.union([
   routeMapDef.ref,
   worldPinDef.ref,
+  territoryMapDef.ref,
   timelineDef.ref,
   periodZoomDef.ref,
   lifespansDef.ref,
@@ -448,6 +489,7 @@ const blockRefs = z.union([
   mythDef.ref,
   splitBarDef.ref,
   seriesChartDef.ref,
+  pictogramDef.ref,
   rankBarsDef.ref,
   comparisonMatrixDef.ref,
   flowDiagramDef.ref,
@@ -508,6 +550,7 @@ export const componentMetadata: {
   readonly Myth: typeof mythSpec;
   readonly RouteMap: typeof routeMapSpec;
   readonly WorldPin: typeof worldPinSpec;
+  readonly TerritoryMap: typeof territoryMapSpec;
   readonly Timeline: typeof timelineSpec;
   readonly PeriodZoom: typeof periodZoomSpec;
   readonly Lifespans: typeof lifespansSpec;
@@ -519,6 +562,7 @@ export const componentMetadata: {
   readonly QuoteCard: typeof quoteCardSpec;
   readonly SplitBar: typeof splitBarSpec;
   readonly SeriesChart: typeof seriesChartSpec;
+  readonly Pictogram: typeof pictogramSpec;
   readonly RankBars: typeof rankBarsSpec;
   readonly ComparisonMatrix: typeof comparisonMatrixSpec;
   readonly FlowDiagram: typeof flowDiagramSpec;
@@ -531,6 +575,7 @@ export const componentMetadata: {
   Myth: mythSpec,
   RouteMap: routeMapSpec,
   WorldPin: worldPinSpec,
+  TerritoryMap: territoryMapSpec,
   Timeline: timelineSpec,
   PeriodZoom: periodZoomSpec,
   Lifespans: lifespansSpec,
@@ -542,6 +587,7 @@ export const componentMetadata: {
   QuoteCard: quoteCardSpec,
   SplitBar: splitBarSpec,
   SeriesChart: seriesChartSpec,
+  Pictogram: pictogramSpec,
   RankBars: rankBarsSpec,
   ComparisonMatrix: comparisonMatrixSpec,
   FlowDiagram: flowDiagramSpec,
@@ -553,6 +599,7 @@ export const componentMetadata: {
 export const visualTierByName: Readonly<Record<string, VisualTier>> = {
   RouteMap: routeMapSpec.visualTier,
   WorldPin: worldPinSpec.visualTier,
+  TerritoryMap: territoryMapSpec.visualTier,
   Timeline: timelineSpec.visualTier,
   PeriodZoom: periodZoomSpec.visualTier,
   Lifespans: lifespansSpec.visualTier,
@@ -565,6 +612,7 @@ export const visualTierByName: Readonly<Record<string, VisualTier>> = {
   Myth: mythSpec.visualTier,
   SplitBar: splitBarSpec.visualTier,
   SeriesChart: seriesChartSpec.visualTier,
+  Pictogram: pictogramSpec.visualTier,
   RankBars: rankBarsSpec.visualTier,
   ComparisonMatrix: comparisonMatrixSpec.visualTier,
   FlowDiagram: flowDiagramSpec.visualTier,

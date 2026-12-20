@@ -9,17 +9,13 @@ import {
   hasAntimeridianCrossing,
   projectLonLat,
 } from "@/features/answer/components/world-svg";
-import {
-  formatBorderYear,
-  selectBorderRange,
-  selectBorderSnapshot,
-} from "@workspace/answer/borders";
-import type { BorderIndex } from "@workspace/answer/borders";
 import { examplePrograms } from "@workspace/answer/examples";
 import {
   answerTitle,
+  beatVisuals,
   lastDrawable,
   splitSentences,
+  tidyProgram,
   validateOpenUI,
 } from "@workspace/answer/program";
 import { hasHeadline, toExchanges } from "@/features/chat/transcript";
@@ -27,10 +23,10 @@ import type { TranscriptMessage } from "@/features/chat/transcript";
 
 const storyProgram = [
   `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
-  `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", world)`,
-  `world = WorldPin("Departure ports", [{ name: "Seville", lat: 37.39, lon: -5.98, highlight: true, icon: "ship" }], 1519)`,
-  `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
+  `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", voyage)`,
   `voyage = RouteMap("The westward track", [{ name: "Seville", lat: 37.39, lon: -5.98, year: "1519" }, { name: "Guam", lat: 13.44, lon: 144.79, year: "1521" }], true)`,
+  `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+  `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
   `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)`,
   `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
 ].join("\n");
@@ -65,20 +61,42 @@ describe("openui gate", () => {
       `StatGrid([{ label: "Ships", value: "5", icon: "ship" }])`,
       `ImageCard("RMS Titanic", "RMS Titanic", "Southampton, 1912", "Wikimedia Commons")`,
       `ImagePair("Two ancient sites", "Pompeii", "Pompeii", "Great Pyramid", "Great Pyramid of Giza")`,
+      `Pictogram("Crew home", "people", "men", [{ label: "Set out", value: 270 }, { label: "Came home", value: 18, highlight: true }])`,
+      `TerritoryMap("Rome in 117", 117, [{ name: "Roman Empire", highlight: true }])`,
     ];
+    const editorialVisuals = new Set([
+      "Timeline",
+      "ThenVsNow",
+      "StatGrid",
+      "Succession",
+      "CauseChain",
+      "QuoteCard",
+      "Myth",
+    ]);
     for (const visual of visuals) {
-      const base = visual.startsWith("WorldPin(")
-        ? storyProgram.replace(
-            `world = WorldPin("Departure ports", [{ name: "Seville", lat: 37.39, lon: -5.98, highlight: true, icon: "ship" }], 1519)`,
-            `world = ScaleCompare("Fleet", "ships", [{ name: "Out", value: 5, silhouette: "ship" }, { name: "Back", value: 1, silhouette: "ship", highlight: true }])`,
-          )
-        : storyProgram;
-      const withVisual = base.replace(
-        `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
-        `outcome = ${visual}`,
-      );
+      const name = visual.slice(0, visual.indexOf("("));
+      const withVisual = storyProgram
+        .replace(
+          `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
+          `outcome = ${visual}`,
+        )
+        .replace(
+          `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
+          editorialVisuals.has(name)
+            ? `stats = ScaleCompare("Fleet", "ships", [{ name: "Out", value: 5, silhouette: "ship" }, { name: "Back", value: 1, silhouette: "ship", highlight: true }])`
+            : `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
+        );
       expect(validateOpenUI(withVisual).errors).toEqual([]);
     }
+  });
+
+  it("lists each Beat's visual in order", () => {
+    expect(beatVisuals(validateOpenUI(storyProgram).result)).toEqual([
+      "RouteMap",
+      "StatGrid",
+      "SplitBar",
+    ]);
+    expect(beatVisuals(null)).toEqual([]);
   });
 
   it("rejects a non-plain beat missing a visual", () => {
@@ -92,20 +110,20 @@ describe("openui gate", () => {
 
   it("accepts a short narrative heading on Beat and rejects long or excited ones", () => {
     const withHeading = storyProgram.replace(
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "Blocking the east forced a three-year detour west")`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "Blocking the east forced a three-year detour west")`,
     );
     expect(validateOpenUI(withHeading).errors).toEqual([]);
 
     const excitedHeading = storyProgram.replace(
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "A daring race across the ocean!")`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "A daring race across the ocean!")`,
     );
     expect(validateOpenUI(excitedHeading).valid).toBe(false);
 
     const longHeading = storyProgram.replace(
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage, "Because Portugal held every eastern port along Africa the fleet had to gamble on crossing an unknown ocean west")`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "Because Portugal held every eastern port along Africa the fleet had to gamble on crossing an unknown ocean west")`,
     );
     expect(validateOpenUI(longHeading).valid).toBe(false);
   });
@@ -113,12 +131,12 @@ describe("openui gate", () => {
   it("rejects duplicate visual component types in one Spread", () => {
     const duplicateVisual = storyProgram.replace(
       `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
-      `outcome = WorldPin("Other port", [{ name: "Lisbon", lat: 38.72, lon: -9.14 }])`,
+      `outcome = StatGrid([{ label: "Lost", value: "252" }])`,
     );
     const result = validateOpenUI(duplicateVisual);
     expect(result.valid).toBe(false);
     expect(result.drawable).toBe(true);
-    expect(result.errors.some((error) => error.includes("Do not repeat WorldPin"))).toBe(true);
+    expect(result.errors.some((error) => error.includes("Do not repeat StatGrid"))).toBe(true);
   });
 
   it("rejects a Spread with fewer than 2 graphic visuals", () => {
@@ -148,16 +166,16 @@ describe("openui gate", () => {
 
   it("rejects an opening beat with no number", () => {
     const noNumber = storyProgram.replace(
-      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", world)`,
-      `opening = Beat("Several ships left Spain long ago, and very few sailors returned.", world)`,
+      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", voyage)`,
+      `opening = Beat("Several ships left Spain long ago, and very few sailors returned.", voyage)`,
     );
     expect(validateOpenUI(noNumber).valid).toBe(false);
   });
 
   it("allows 1 to 2 caption sentences and rejects 3 or more", () => {
     const threeSentences = storyProgram.replace(
-      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
-      `middle = Beat("Spain wanted to reach the Spice Islands quickly. Portugal controlled the route east around Africa. So Magellan proposed sailing west instead.", voyage)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain wanted to reach the Spice Islands quickly. Portugal controlled the route east around Africa. So Magellan proposed sailing west instead.", stats)`,
     );
     expect(validateOpenUI(threeSentences).valid).toBe(false);
   });
@@ -276,7 +294,41 @@ describe("questions outside the usual story", () => {
     const flashy = storyProgram.replace("three years later", "three years later \u2014 barely");
     expect(validateOpenUI(flashy)).toMatchObject({ valid: false, drawable: true });
     expect(lastDrawable([flashy])).toBe(flashy);
-    expect(answerTitle(flashy)).toBeNull();
+    expect(answerTitle(flashy)).toBe("Magellan's fleet went west around the world");
+  });
+});
+
+describe("tidying punctuation", () => {
+  it("turns dashes, curly quotes and ellipses into the plain marks the rules ask for", () => {
+    const flashy = storyProgram
+      .replace("three years later", "three years later \u2014 barely")
+      .replace("avoid Portuguese waters", "avoid \u201CPortuguese\u201D waters\u2026")
+      .replace("1519 - 1522", "1519 \u2013 1522")
+      .replace("Magellan died halfway", "Magellan\u2019s crew saw him die halfway...");
+    const tidied = tidyProgram(flashy);
+    expect(tidied).toContain("three years later - barely");
+    expect(tidied).toContain("avoid 'Portuguese' waters.");
+    expect(tidied).toContain("1519 - 1522");
+    expect(tidied).toContain("Magellan's crew saw him die halfway.");
+    expect(validateOpenUI(tidied).errors).toEqual([]);
+  });
+
+  it("leaves a program with plain punctuation as it is", () => {
+    expect(tidyProgram(storyProgram)).toBe(storyProgram);
+  });
+
+  it("never closes a single-quoted string with the quote it swaps in", () => {
+    const singleQuoted = storyProgram.replace(
+      `Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home."`,
+      `Beat('Magellan\u2019s fleet lost its captain in 1521, so Elcano brought the \u201Clast\u201D ship home.'`,
+    );
+    const { drawable, result } = validateOpenUI(tidyProgram(singleQuoted));
+    expect(drawable).toBe(true);
+    expect(result?.root?.props["closing"]).toMatchObject({
+      props: {
+        text: "Magellan's fleet lost its captain in 1521, so Elcano brought the 'last' ship home.",
+      },
+    });
   });
 });
 
@@ -449,33 +501,6 @@ describe("chat title", () => {
   it("names nothing after an answer that fails the gate", () => {
     expect(answerTitle("Magellan went west.")).toBeNull();
     expect(answerTitle(storyProgram.slice(0, 120))).toBeNull();
-  });
-});
-
-describe("historical borders index", () => {
-  const sampleIndex: BorderIndex = {
-    source: "Cliopatria",
-    license: "CC-BY 4.0",
-    snapshots: [
-      { year: -500, label: "500 BC", file: "borders-500bc.geojson", featureCount: 44 },
-      { year: -200, label: "200 BC", file: "borders-200bc.geojson", featureCount: 39 },
-      { year: 100, label: "100 AD", file: "borders-100ad.geojson", featureCount: 40 },
-      { year: 1492, label: "1492", file: "borders-1492ad.geojson", featureCount: 124 },
-      { year: 1914, label: "1914", file: "borders-1914ad.geojson", featureCount: 75 },
-    ],
-  };
-
-  it("picks the nearest snapshot including negative BC years", () => {
-    expect(selectBorderSnapshot(sampleIndex, -218)?.year).toBe(-200);
-    expect(selectBorderSnapshot(sampleIndex, 79)?.year).toBe(100);
-    expect(selectBorderSnapshot(sampleIndex, 1519)?.year).toBe(1492);
-    expect(formatBorderYear(-200)).toBe("200 BC");
-    expect(formatBorderYear(79)).toBe("79 AD");
-    expect(formatBorderYear(1914)).toBe("1914");
-  });
-
-  it("returns snapshots spanning a comparison range", () => {
-    expect(selectBorderRange(sampleIndex, -250, 150).map((s) => s.year)).toEqual([-200, 100]);
   });
 });
 

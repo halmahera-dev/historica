@@ -3,17 +3,10 @@ import { deliveries } from "eve/events";
 import { defineHook } from "eve/hooks";
 
 import { validateOpenUI } from "@workspace/answer/program";
+import { isRepairTurn, nextRepairStep, repairHookName } from "../lib/repair";
 import { replyText } from "../lib/reply-text";
 
-const maxRepairAttempts = 2;
 const repairAttempts = defineState("saga.openui-repair-attempts", () => 0);
-
-function isHookRepairTurn(turnDeliveries: ReturnType<typeof deliveries>): boolean {
-  return turnDeliveries.some(
-    (entry) =>
-      entry.source !== undefined && "hook" in entry.source && entry.source.hook === "openui-repair",
-  );
-}
 
 function buildRepairInstruction(errors: readonly string[]): string {
   const details = errors.map((error) => `- ${error}`).join("\n");
@@ -29,7 +22,7 @@ function buildRepairInstruction(errors: readonly string[]): string {
 export default defineHook({
   events: {
     "turn.started"(event, ctx) {
-      if (!isHookRepairTurn(deliveries(ctx.view, { turnId: event.data.turnId }))) {
+      if (!isRepairTurn(deliveries(ctx.view, { turnId: event.data.turnId }))) {
         repairAttempts.update(() => 0);
       }
     },
@@ -38,32 +31,21 @@ export default defineHook({
         return;
       }
       const validation = validateOpenUI(replyText(ctx.view, event.data.turnId));
-      if (validation.valid) {
-        repairAttempts.update(() => 0);
-        ctx.emitData(
-          "openui-repair",
-          { status: "ok", turnId: event.data.turnId },
-          { id: "current", scope: "session" },
-        );
-        return;
-      }
-
-      if (repairAttempts.get() >= maxRepairAttempts) {
-        ctx.emitData(
-          "openui-repair",
-          { status: "exhausted", turnId: event.data.turnId },
-          { id: "current", scope: "session" },
-        );
-        return;
-      }
-
-      repairAttempts.update((count) => count + 1);
+      const step = nextRepairStep(validation, repairAttempts.get());
+      const status = step === "repair" ? "repairing" : step;
       ctx.emitData(
-        "openui-repair",
-        { status: "repairing", turnId: event.data.turnId },
+        repairHookName,
+        { status, turnId: event.data.turnId },
         { id: "current", scope: "session" },
       );
-      ctx.continue(buildRepairInstruction(validation.errors));
+      if (step === "ok") {
+        repairAttempts.update(() => 0);
+        return;
+      }
+      if (step === "repair") {
+        repairAttempts.update((count) => count + 1);
+        ctx.continue(buildRepairInstruction(validation.errors));
+      }
     },
   },
 });

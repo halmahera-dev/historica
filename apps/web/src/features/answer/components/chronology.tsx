@@ -127,6 +127,8 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
   const usableWidth = trackWidth - trackPadX * 2;
   const progress = activeIndex / Math.max(1, events.length - 1);
   const hasUncertain = events.some((event) => event.certainty !== "exact");
+  const hasIcons = events.some((event) => event.icon !== undefined);
+  const trackY = hasIcons ? 44 : 26;
 
   return (
     <VisualPanel
@@ -143,7 +145,7 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
       {events.length > 1 ? (
         <div className="rounded-3xl bg-accent px-3 py-2.5">
           <svg
-            viewBox={`0 0 ${trackWidth} 52`}
+            viewBox={`0 0 ${trackWidth} ${trackY + 26}`}
             role="img"
             aria-label={title ?? "Timeline scrubber"}
             fill="none"
@@ -151,9 +153,9 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
           >
             <line
               x1={trackPadX}
-              y1={26}
+              y1={trackY}
               x2={trackWidth - trackPadX}
-              y2={26}
+              y2={trackY}
               stroke="currentColor"
               strokeWidth="2"
               className="text-muted-foreground"
@@ -161,9 +163,9 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
             />
             <line
               x1={trackPadX}
-              y1={26}
+              y1={trackY}
               x2={trackWidth - trackPadX}
-              y2={26}
+              y2={trackY}
               stroke="currentColor"
               strokeWidth="2.5"
               className="text-brand-text track-fill"
@@ -180,11 +182,22 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
                   onClick={() => pick(index)}
                   className="cursor-pointer"
                 >
-                  <circle cx={x} cy={26} r={14} fill="transparent" />
+                  <circle cx={x} cy={trackY} r={14} fill="transparent" />
+                  {event.icon ? (
+                    <HistoricalIcon
+                      name={event.icon}
+                      size={18}
+                      x={x - 9}
+                      y={trackY - 38}
+                      className={
+                        active || event.highlight ? "text-brand-text" : "text-muted-foreground"
+                      }
+                    />
+                  ) : null}
                   {active ? (
                     <circle
                       cx={x}
-                      cy={26}
+                      cy={trackY}
                       r={10}
                       fill="currentColor"
                       opacity="0.18"
@@ -193,7 +206,7 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
                   ) : null}
                   <circle
                     cx={x}
-                    cy={26}
+                    cy={trackY}
                     r={active ? 5 : event.highlight ? 4 : 3.2}
                     className={active || event.highlight ? "text-brand-text" : "text-foreground"}
                     fill={active && event.certainty === "exact" ? "currentColor" : "var(--card)"}

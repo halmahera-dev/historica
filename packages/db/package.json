@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./database": "./src/database.ts",
-    "./chat": "./src/chat.ts"
+    "./chat": "./src/chat.ts",
+    "./usage": "./src/usage.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

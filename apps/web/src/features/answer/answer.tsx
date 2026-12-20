@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 
 import { Renderer } from "@openuidev/react-lang";
 
-import { ImageStreamingProvider } from "@/features/answer/components/images";
 import { FollowUpProvider } from "@/features/answer/components/narrative";
 import { sagaLibrary } from "@/features/answer/library";
+import { tidyProgram } from "@workspace/answer/program";
 
 /**
  * One answer, drawn from its OpenUI program. It fills in while the program is still streaming.
@@ -22,10 +22,8 @@ export function Answer({
   readonly onFollowUp?: ((prompt: string) => void) | null;
 }): ReactNode {
   return (
-    <ImageStreamingProvider isStreaming={isStreaming}>
-      <FollowUpProvider onSelect={onFollowUp}>
-        <Renderer response={program} library={sagaLibrary} isStreaming={isStreaming} />
-      </FollowUpProvider>
-    </ImageStreamingProvider>
+    <FollowUpProvider onSelect={onFollowUp}>
+      <Renderer response={tidyProgram(program)} library={sagaLibrary} isStreaming={isStreaming} />
+    </FollowUpProvider>
   );
 }

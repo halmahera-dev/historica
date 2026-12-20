@@ -50,6 +50,7 @@ export const historicalIconIds = [
   "skull",
   "archive",
   "medal",
+  "people",
 ] as const;
 
 /** Zod schema validating one curated historical icon id. */

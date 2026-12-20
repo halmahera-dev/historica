@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { Badge } from "@workspace/ui/components/badge";
@@ -11,6 +11,7 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import type { ResolvedImage } from "../image-lookup";
 import { VisualPanel, readText } from "./shared";
+import { useAnswerStreaming } from "./streaming";
 
 const imageResponseSchema = z.object({
   image: z
@@ -27,21 +28,6 @@ const imageResponseSchema = z.object({
 
 const imageCache = new Map<string, ResolvedImage | null>();
 const typingPauseMs = 350;
-
-const ImageStreamingContext = createContext(false);
-
-/** Passes the current streaming state to image resolvers without requiring an active OpenUI renderer. */
-export function ImageStreamingProvider({
-  isStreaming,
-  children,
-}: {
-  readonly isStreaming: boolean;
-  readonly children: ReactNode;
-}): ReactNode {
-  return (
-    <ImageStreamingContext.Provider value={isStreaming}>{children}</ImageStreamingContext.Provider>
-  );
-}
 
 async function fetchResolvedImage(
   query: string,
@@ -63,7 +49,7 @@ type ImageState =
 
 function useResolvedImage(rawQuery: string | undefined): ImageState {
   const query = rawQuery?.trim() ?? "";
-  const pauseMs = useContext(ImageStreamingContext) ? typingPauseMs : 0;
+  const pauseMs = useAnswerStreaming() ? typingPauseMs : 0;
   const [result, setResult] = useState<{
     readonly query: string;
     readonly image: ResolvedImage | null;

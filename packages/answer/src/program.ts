@@ -198,6 +198,19 @@ function writingErrors(root: ParsedElement): string[] {
   return errors;
 }
 
+function visualsOf(root: ParsedElement): readonly string[] {
+  return slotsOf(root.props["mode"]).flatMap((slot) => {
+    const visual = asElement(asElement(root.props[slot])?.props["visual"]);
+    return visual ? [visual.typeName] : [];
+  });
+}
+
+/** The visual component of each Beat, in reading order, for a parsed reply. */
+export function beatVisuals(result: ParseResult | null): readonly string[] {
+  const root = asElement(result?.root);
+  return root ? visualsOf(root) : [];
+}
+
 const parser = createParser(serverSpecLibrary.toJSONSchema(), serverSpecLibrary.root);
 
 function findStrayText(source: string): boolean {
@@ -268,9 +281,46 @@ export function lastDrawable(replies: readonly string[]): string | undefined {
   return replies.findLast((reply) => validateOpenUI(reply).drawable);
 }
 
-/** The headline of a valid answer, which names the chat it opens. */
+const dashPattern = /[\u2013\u2014]/gu;
+const ellipsisPattern = /\u2026|\.{3}/gu;
+const curlyQuotes = new Set(["\u2018", "\u2019", "\u201C", "\u201D"]);
+const stringDelimiters = new Set(['"', "'"]);
+
+function straightenQuotes(raw: string): string {
+  let delimiter: string | null = null;
+  let escaped = false;
+  let text = "";
+  for (const char of raw) {
+    if (delimiter !== null && !escaped && curlyQuotes.has(char)) {
+      text += delimiter === '"' ? "'" : "\\'";
+      continue;
+    }
+    text += char;
+    if (escaped) {
+      escaped = false;
+    } else if (delimiter !== null && char === "\\") {
+      escaped = true;
+    } else if (delimiter === null && stringDelimiters.has(char)) {
+      delimiter = char;
+    } else if (char === delimiter) {
+      delimiter = null;
+    }
+  }
+  return text;
+}
+
+/**
+ * The program with dashes, curly quotes and ellipses swapped for the plain marks the writing rules
+ * ask for. A curly quote becomes an apostrophe that can't close the string it sits in. Fixing these
+ * here costs nothing, where asking the model again re-sends the whole chat.
+ */
+export function tidyProgram(raw: string): string {
+  return straightenQuotes(raw).replace(dashPattern, "-").replace(ellipsisPattern, ".");
+}
+
+/** The headline of an answer that can be drawn, which names the chat it opens. */
 export function answerTitle(raw: string): string | null {
-  const { valid, result } = validateOpenUI(raw);
-  const title = valid ? result?.root?.props["title"] : undefined;
+  const { drawable, result } = validateOpenUI(tidyProgram(raw));
+  const title = drawable ? result?.root?.props["title"] : undefined;
   return typeof title === "string" && title.trim() !== "" ? title.trim() : null;
 }

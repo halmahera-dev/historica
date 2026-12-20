@@ -1,11 +1,11 @@
 import { z } from "zod";
 
+import { fetchWikimediaJson } from "./wikimedia";
+
 const allowedHosts = new Set(["upload.wikimedia.org", "thumb.wikimedia.org"]);
 const rasterExtensionPattern = /\.(?:jpe?g|png|webp)$/i;
 const skipTitlePattern =
   /(?:^|[\s_-])(?:flag|coat[\s_-]of[\s_-]arms|emblem|seal|logo|icon|map|locator|diagram|chart|signature)(?:$|[\s_.-])/i;
-
-const userAgent = "HistoricaHistoryApp/1.0 (https://burnthechat.com)";
 
 /** Verified Wikimedia image resolved for a historical query. */
 export interface ResolvedImage {
@@ -109,30 +109,10 @@ function pickPageImage(data: WikiQueryResponse): ResolvedImage | null {
   return null;
 }
 
-async function fetchParsed<TSchema extends z.ZodType>(
-  url: string,
-  schema: TSchema,
-): Promise<z.infer<TSchema> | null> {
-  try {
-    const response = await fetch(url, {
-      headers: { "User-Agent": userAgent },
-      signal: AbortSignal.timeout(5000),
-      next: { revalidate: 86400 },
-    });
-    if (!response.ok) {
-      return null;
-    }
-    const parsed = schema.safeParse(await response.json());
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
-}
-
 async function fetchByTitle(title: string): Promise<ResolvedImage | null> {
   const encoded = encodeURIComponent(title.trim());
   const url = `https://en.wikipedia.org/w/api.php?action=query&redirects=1&titles=${encoded}&prop=pageimages&piprop=thumbnail|name&pithumbsize=960&format=json`;
-  const data = await fetchParsed(url, wikiQuerySchema);
+  const data = await fetchWikimediaJson(url, wikiQuerySchema);
   return data ? pickPageImage(data) : null;
 }
 
@@ -149,7 +129,7 @@ export async function resolveHistoricalImage(rawQuery: string): Promise<Resolved
   }
 
   const searchUrl = `https://en.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(query)}&limit=5`;
-  const search = await fetchParsed(searchUrl, wikiSearchSchema);
+  const search = await fetchWikimediaJson(searchUrl, wikiSearchSchema);
   const candidates = (search?.pages ?? [])
     .map((page) => page.title)
     .filter((title): title is string => typeof title === "string" && title.trim().length > 0);

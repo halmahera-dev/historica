@@ -2,8 +2,8 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import type { Feature, FeatureCollection, Geometry, Position } from "geojson";
-import type { GeoJSONSource, MapLayerMouseEvent } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
+import type { ExpressionSpecification, GeoJSONSource } from "maplibre-gl";
 import type { ReactNode } from "react";
 
 import { Add01Icon, MinusSignIcon, Target01Icon } from "@hugeicons/core-free-icons";
@@ -11,13 +11,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker } from "maplibre-gl";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { z } from "zod";
 
-import type { BorderIndex, BorderSnapshotMeta } from "@workspace/answer/borders";
-import { formatBorderYear, selectBorderSnapshot } from "@workspace/answer/borders";
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { cn } from "@workspace/ui/lib/utils";
 
-import { buildAtlasStyle } from "./map-styles";
+import type { MapMode } from "./map-style";
+import { createHistoricalIconElement } from "./icon-map";
+import { realmInks, routeInks, vintageStyle } from "./map-style";
 import { buildRouteGeoJsonLegs, hasAntimeridianCrossing } from "./world-svg";
 
 /** Marker coordinate and visual state drawn on the MapLibre canvas. */
@@ -28,215 +28,24 @@ export interface MapCanvasPoint {
   readonly accented: boolean;
   readonly active: boolean;
   readonly value?: number;
+  readonly icon?: HistoricalIconId;
 }
 
-interface PolityInfo {
-  readonly name: string;
-  readonly fromYear: number;
-  readonly toYear: number;
-  readonly area: number;
-}
+/** West-south and east-north corners, in degrees. */
+export type MapBounds = readonly [readonly [number, number], readonly [number, number]];
 
-const routeColors = {
-  light: "#be123c",
-  dark: "#fb7185",
-} as const;
+const cartoStyles: Readonly<Record<MapMode, string>> = {
+  light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+  dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+};
 
-const borderColors = {
-  light: {
-    fill: "#b48a54",
-    highlightFill: "#e11d48",
-    line: "#6e4e2e",
-    highlightLine: "#be123c",
-    label: "#4b351e",
-    halo: "#f1e6cf",
-  },
-  dark: {
-    fill: "#a47f4d",
-    highlightFill: "#fb7185",
-    line: "#c49f6c",
-    highlightLine: "#fb7185",
-    label: "#efe2c8",
-    halo: "#1d1915",
-  },
-} as const;
-
+const areaSourceId = "saga-areas";
+const areaFillLayerId = "saga-areas-fill";
+const areaLineLayerId = "saga-areas-line";
 const routeSourceId = "saga-route-all";
 const drawnSourceId = "saga-route-drawn";
 const routeLayerId = "saga-route-all-line";
 const drawnLayerId = "saga-route-drawn-line";
-
-const borderSourceId = "saga-borders";
-const borderFillLayerId = "saga-borders-fill";
-const borderLineLayerId = "saga-borders-line";
-const borderLabelSourceId = "saga-borders-labels";
-const borderLabelLayerId = "saga-borders-label-layer";
-
-const emptyCollection: FeatureCollection = { type: "FeatureCollection", features: [] };
-const emptyBorderData = { polygons: emptyCollection, labels: emptyCollection };
-const emptyHighlights: readonly string[] = [];
-
-const borderIndexSchema = z.object({
-  source: z.string(),
-  license: z.string(),
-  snapshots: z.array(
-    z.object({
-      year: z.number(),
-      label: z.string(),
-      file: z.string(),
-      featureCount: z.number(),
-    }),
-  ),
-});
-
-const positionSchema = z.tuple([z.number(), z.number()]);
-
-const borderFeatureSchema = z.object({
-  type: z.literal("Feature"),
-  properties: z.object({
-    name: z.string(),
-    fromYear: z.number(),
-    toYear: z.number(),
-    area: z.number(),
-  }),
-  geometry: z.union([
-    z.object({
-      type: z.literal("Polygon"),
-      coordinates: z.array(z.array(positionSchema)),
-    }),
-    z.object({
-      type: z.literal("MultiPolygon"),
-      coordinates: z.array(z.array(z.array(positionSchema))),
-    }),
-  ]),
-});
-
-const borderCollectionSchema = z.object({
-  type: z.literal("FeatureCollection"),
-  features: z.array(borderFeatureSchema),
-});
-
-let borderIndexPromise: Promise<BorderIndex | null> | null = null;
-const snapshotCache = new Map<string, FeatureCollection>();
-
-function loadBorderIndex(): Promise<BorderIndex | null> {
-  if (!borderIndexPromise) {
-    borderIndexPromise = fetch("/maps/index.json")
-      .then(async (res) => {
-        if (!res.ok) return null;
-        const parsed = borderIndexSchema.safeParse(await res.json());
-        return parsed.success ? parsed.data : null;
-      })
-      .catch(() => null);
-  }
-  return borderIndexPromise;
-}
-
-async function loadBorderSnapshot(file: string): Promise<FeatureCollection | null> {
-  const cached = snapshotCache.get(file);
-  if (cached) {
-    return cached;
-  }
-  try {
-    const res = await fetch(`/maps/${file}`);
-    if (!res.ok) return null;
-    const parsed = borderCollectionSchema.safeParse(await res.json());
-    if (!parsed.success) return null;
-    const collection: FeatureCollection = {
-      type: "FeatureCollection",
-      features: parsed.data.features.map((feature) => ({
-        type: "Feature",
-        properties: { ...feature.properties },
-        geometry: feature.geometry,
-      })),
-    };
-    snapshotCache.set(file, collection);
-    return collection;
-  } catch {
-    return null;
-  }
-}
-
-function matchesPolity(name: string, highlights: readonly string[]): boolean {
-  if (highlights.length === 0) return false;
-  const lower = name.toLowerCase();
-  return highlights.some((term) => {
-    const needle = term.trim().toLowerCase();
-    return needle.length > 0 && lower.includes(needle);
-  });
-}
-
-function outerRingCenter(ring: readonly Position[]): [number, number] | null {
-  if (ring.length === 0) return null;
-  let sumX = 0;
-  let sumY = 0;
-  let count = 0;
-  for (const pos of ring) {
-    sumX += pos[0] ?? 0;
-    sumY += pos[1] ?? 0;
-    count += 1;
-  }
-  return count > 0 ? [sumX / count, sumY / count] : null;
-}
-
-function largestRing(geometry: Geometry | null): readonly Position[] | null {
-  if (!geometry) return null;
-  if (geometry.type === "Polygon") {
-    return geometry.coordinates[0] ?? null;
-  }
-  if (geometry.type === "MultiPolygon") {
-    let best: readonly Position[] | null = null;
-    let bestLen = -1;
-    for (const poly of geometry.coordinates) {
-      const ring = poly[0];
-      if (!ring) continue;
-      if (ring.length > bestLen) {
-        bestLen = ring.length;
-        best = ring;
-      }
-    }
-    return best;
-  }
-  return null;
-}
-
-function tagBorderCollection(
-  raw: FeatureCollection,
-  highlights: readonly string[],
-): { readonly polygons: FeatureCollection; readonly labels: FeatureCollection } {
-  const polygons: Feature[] = [];
-  const labels: Feature[] = [];
-
-  for (const [index, feature] of raw.features.entries()) {
-    const name = typeof feature.properties?.["name"] === "string" ? feature.properties["name"] : "";
-    const area = typeof feature.properties?.["area"] === "number" ? feature.properties["area"] : 0;
-    const highlighted = matchesPolity(name, highlights);
-    polygons.push({
-      ...feature,
-      properties: {
-        ...feature.properties,
-        highlighted: highlighted ? 1 : 0,
-        tone: highlighted ? 0 : (index % 5) + 1,
-      },
-    });
-    if (highlighted || area >= 150_000) {
-      const ring = largestRing(feature.geometry);
-      const center = ring ? outerRingCenter(ring) : null;
-      if (center && name) {
-        labels.push({
-          type: "Feature",
-          properties: { name, highlighted: highlighted ? 1 : 0 },
-          geometry: { type: "Point", coordinates: center },
-        });
-      }
-    }
-  }
-
-  return {
-    polygons: { type: "FeatureCollection", features: polygons },
-    labels: { type: "FeatureCollection", features: labels },
-  };
-}
 
 type SegmentList = readonly (readonly [readonly [number, number], readonly [number, number]])[];
 
@@ -287,21 +96,35 @@ function toFeatureCollection(segments: readonly WeightedSegment[]): FeatureColle
   };
 }
 
+const areaFit = { padding: 28, maxZoom: 6 } as const;
+
+function toLngLatBounds(bounds: MapBounds): [[number, number], [number, number]] {
+  const [[west, south], [east, north]] = bounds;
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
+
 function initialCamera(
   points: readonly MapCanvasPoint[],
   closedLoop: boolean,
+  areaBounds: MapBounds | undefined,
 ): {
   readonly bounds?: [[number, number], [number, number]];
   readonly center?: [number, number];
   readonly zoom?: number;
   readonly fitBoundsOptions?: { readonly padding: number; readonly maxZoom: number };
 } {
+  if (areaBounds) {
+    return { bounds: toLngLatBounds(areaBounds), fitBoundsOptions: areaFit };
+  }
   if (points.length === 0) {
-    return { center: [12, 34], zoom: 1.4 };
+    return { center: [0, 18], zoom: 0.8 };
   }
   const first = points[0];
   if (points.length === 1 && first) {
-    return { center: [first.lon, first.lat], zoom: 4.5 };
+    return { center: [first.lon, first.lat], zoom: 5.5 };
   }
   if (hasAntimeridianCrossing(points, closedLoop)) {
     return {
@@ -321,7 +144,7 @@ function initialCamera(
       [bounds.getWest(), bounds.getSouth()],
       [bounds.getEast(), bounds.getNorth()],
     ],
-    fitBoundsOptions: { padding: 44, maxZoom: 8 },
+    fitBoundsOptions: { padding: 52, maxZoom: 10 },
   };
 }
 
@@ -330,14 +153,19 @@ function fitCamera(
   points: readonly MapCanvasPoint[],
   closedLoop: boolean,
   duration: number,
+  areaBounds: MapBounds | undefined,
 ): void {
+  if (areaBounds) {
+    map.fitBounds(toLngLatBounds(areaBounds), { ...areaFit, duration });
+    return;
+  }
   if (points.length === 0) {
-    map.jumpTo({ center: [12, 34], zoom: 1.4 });
+    map.jumpTo({ center: [0, 18], zoom: 0.8 });
     return;
   }
   const first = points[0];
   if (points.length === 1 && first) {
-    map.easeTo({ center: [first.lon, first.lat], zoom: 4.5, duration });
+    map.easeTo({ center: [first.lon, first.lat], zoom: 5.5, duration });
     return;
   }
   if (hasAntimeridianCrossing(points, closedLoop)) {
@@ -355,119 +183,10 @@ function fitCamera(
     bounds.extend([point.lon, point.lat]);
   }
   map.fitBounds(bounds, {
-    padding: 44,
-    maxZoom: 8,
+    padding: 52,
+    maxZoom: 10,
     duration,
   });
-}
-
-function syncBorderLayers(
-  map: MapLibreMap,
-  polygons: FeatureCollection,
-  labels: FeatureCollection,
-  mode: "light" | "dark",
-): void {
-  const palette = borderColors[mode];
-  const beforeLayer = map.getLayer("atlas-water-label") ? "atlas-water-label" : undefined;
-  const existing = map.getSource<GeoJSONSource>(borderSourceId);
-  if (existing) {
-    void existing.setData(polygons);
-  } else if (map.isStyleLoaded()) {
-    map.addSource(borderSourceId, { type: "geojson", data: polygons });
-    map.addLayer(
-      {
-        id: borderFillLayerId,
-        type: "fill",
-        source: borderSourceId,
-        paint: {
-          "fill-color": [
-            "case",
-            ["==", ["get", "highlighted"], 1],
-            palette.highlightFill,
-            palette.fill,
-          ],
-          "fill-opacity": ["case", ["==", ["get", "highlighted"], 1], 0.24, 0.08],
-        },
-      },
-      beforeLayer,
-    );
-    map.addLayer(
-      {
-        id: borderLineLayerId,
-        type: "line",
-        source: borderSourceId,
-        paint: {
-          "line-color": [
-            "case",
-            ["==", ["get", "highlighted"], 1],
-            palette.highlightLine,
-            palette.line,
-          ],
-          "line-width": ["case", ["==", ["get", "highlighted"], 1], 1.75, 0.9],
-          "line-opacity": ["case", ["==", ["get", "highlighted"], 1], 0.9, 0.6],
-          "line-dasharray": [3, 2],
-        },
-      },
-      beforeLayer,
-    );
-  }
-
-  const existingLabels = map.getSource<GeoJSONSource>(borderLabelSourceId);
-  if (existingLabels) {
-    void existingLabels.setData(labels);
-  } else if (map.isStyleLoaded()) {
-    map.addSource(borderLabelSourceId, { type: "geojson", data: labels });
-    map.addLayer({
-      id: borderLabelLayerId,
-      type: "symbol",
-      source: borderLabelSourceId,
-      layout: {
-        "text-field": ["upcase", ["get", "name"]],
-        "text-font": ["Noto Sans Bold"],
-        "text-size": ["case", ["==", ["get", "highlighted"], 1], 10.5, 8.5],
-        "text-letter-spacing": 0.08,
-        "text-max-width": 7,
-        "text-optional": true,
-      },
-      paint: {
-        "text-color": [
-          "case",
-          ["==", ["get", "highlighted"], 1],
-          palette.highlightLine,
-          palette.label,
-        ],
-        "text-halo-color": palette.halo,
-        "text-halo-width": 1.3,
-        "text-opacity": ["case", ["==", ["get", "highlighted"], 1], 0.96, 0.62],
-      },
-    });
-  }
-
-  if (map.getLayer(borderFillLayerId)) {
-    map.setPaintProperty(borderFillLayerId, "fill-color", [
-      "case",
-      ["==", ["get", "highlighted"], 1],
-      palette.highlightFill,
-      palette.fill,
-    ]);
-  }
-  if (map.getLayer(borderLineLayerId)) {
-    map.setPaintProperty(borderLineLayerId, "line-color", [
-      "case",
-      ["==", ["get", "highlighted"], 1],
-      palette.highlightLine,
-      palette.line,
-    ]);
-  }
-  if (map.getLayer(borderLabelLayerId)) {
-    map.setPaintProperty(borderLabelLayerId, "text-color", [
-      "case",
-      ["==", ["get", "highlighted"], 1],
-      palette.highlightLine,
-      palette.label,
-    ]);
-    map.setPaintProperty(borderLabelLayerId, "text-halo-color", palette.halo);
-  }
 }
 
 function syncRouteLayers(
@@ -523,6 +242,53 @@ function syncRouteLayers(
   }
 }
 
+function syncAreaLayers(map: MapLibreMap, areas: FeatureCollection, mode: MapMode): void {
+  const inks = realmInks[mode];
+  const toneColor: ExpressionSpecification = [
+    "match",
+    ["get", "tone"],
+    0,
+    inks[0] ?? routeInks[mode],
+    1,
+    inks[1] ?? routeInks[mode],
+    2,
+    inks[2] ?? routeInks[mode],
+    inks[3] ?? routeInks[mode],
+  ];
+  const existing = map.getSource<GeoJSONSource>(areaSourceId);
+  if (existing) {
+    void existing.setData(areas);
+  } else if (map.isStyleLoaded()) {
+    map.addSource(areaSourceId, { type: "geojson", data: areas });
+    map.addLayer({
+      id: areaFillLayerId,
+      type: "fill",
+      source: areaSourceId,
+      paint: {
+        "fill-color": toneColor,
+        "fill-opacity": ["case", ["boolean", ["get", "active"], false], 0.42, 0.22],
+      },
+    });
+    map.addLayer({
+      id: areaLineLayerId,
+      type: "line",
+      source: areaSourceId,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": toneColor,
+        "line-width": ["case", ["boolean", ["get", "active"], false], 2, 1.1],
+        "line-opacity": 0.85,
+      },
+    });
+  }
+  if (map.getLayer(areaFillLayerId)) {
+    map.setPaintProperty(areaFillLayerId, "fill-color", toneColor);
+  }
+  if (map.getLayer(areaLineLayerId)) {
+    map.setPaintProperty(areaLineLayerId, "line-color", toneColor);
+  }
+}
+
 function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -539,16 +305,30 @@ function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLBu
     );
     button.append(halo);
   }
-  const dot = document.createElement("span");
-  dot.className = cn(
-    "block rounded-full border-2 shadow-card transition-colors",
-    point.active
-      ? "size-3 border-brand-text bg-brand-text"
-      : point.accented
-        ? "size-2.5 border-brand-text bg-card"
-        : "size-2.5 border-foreground bg-card",
-  );
-  button.append(dot);
+  if (point.icon) {
+    const badge = document.createElement("span");
+    badge.className = cn(
+      "relative flex size-6 items-center justify-center rounded-full border shadow-card transition-colors",
+      point.active
+        ? "border-brand-text bg-brand-text text-card"
+        : point.accented
+          ? "border-brand-text bg-card text-brand-text"
+          : "border-foreground/40 bg-card text-foreground",
+    );
+    badge.append(createHistoricalIconElement(point.icon, 14));
+    button.append(badge);
+  } else {
+    const dot = document.createElement("span");
+    dot.className = cn(
+      "block rounded-full border-2 shadow-card transition-colors",
+      point.active
+        ? "size-3 border-brand-text bg-brand-text"
+        : point.accented
+          ? "size-2.5 border-brand-text bg-card"
+          : "size-2.5 border-foreground bg-card",
+    );
+    button.append(dot);
+  }
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     onSelect();
@@ -556,40 +336,21 @@ function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLBu
   return button;
 }
 
-function CompassRose(): ReactNode {
-  return (
-    <svg viewBox="0 0 40 40" aria-hidden className="pointer-events-none size-8 text-foreground/45">
-      <circle
-        cx="20"
-        cy="20"
-        r="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="0.7"
-        opacity="0.45"
-      />
-      <path d="M20 4 L23 17 L20 20 L17 17 Z" fill="currentColor" />
-      <path d="M20 36 L17 23 L20 20 L23 23 Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
-      <path d="M4 20 L17 17 L20 20 L17 23 Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
-      <path d="M36 20 L23 23 L20 20 L23 17 Z" fill="none" stroke="currentColor" strokeWidth="0.9" />
-      <text x="20" y="3" textAnchor="middle" fontSize="5.5" fontWeight="600" fill="currentColor">
-        N
-      </text>
-    </svg>
-  );
-}
-
-/** Lazy-loaded MapLibre GL vintage atlas map with optional Cliopatria historical border overlays. */
+/**
+ * Lazy-loaded MapLibre GL map on CARTO vector tiles, restyled as a vintage printed map.
+ * Optional `areas` shades realms: each feature carries `index` (passed to `onSelectArea`), `tone` 0 to 3 and `active`.
+ */
 export function MapCanvas({
   ariaLabel,
   points,
   showRoute = false,
   closedLoop = false,
   drawnLegs = 0,
-  borderYear,
-  highlightPolities = emptyHighlights,
-  onSnapshotLoaded,
+  areas,
+  areaBounds,
+  attribution,
   onSelect,
+  onSelectArea,
   onUnavailable,
 }: {
   readonly ariaLabel: string;
@@ -597,30 +358,24 @@ export function MapCanvas({
   readonly showRoute?: boolean;
   readonly closedLoop?: boolean;
   readonly drawnLegs?: number;
-  readonly borderYear?: number;
-  readonly highlightPolities?: readonly string[];
-  readonly onSnapshotLoaded?: (meta: BorderSnapshotMeta) => void;
+  readonly areas?: FeatureCollection;
+  readonly areaBounds?: MapBounds;
+  readonly attribution?: string;
   readonly onSelect: (index: number) => void;
+  readonly onSelectArea?: (index: number) => void;
   readonly onUnavailable: () => void;
 }): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markersRef = useRef<Marker[]>([]);
-  const styleKeyRef = useRef<string | null>(null);
+  const styleRef = useRef<string | null>(null);
   const fitKeyRef = useRef<string>("");
   const [loaded, setLoaded] = useState(false);
-  const [selectedPolity, setSelectedPolity] = useState<PolityInfo | null>(null);
-  const [borderData, setBorderData] = useState<{
-    readonly polygons: FeatureCollection;
-    readonly labels: FeatureCollection;
-  }>({ polygons: emptyCollection, labels: emptyCollection });
 
   const { resolvedTheme } = useTheme();
-  const mode: "light" | "dark" = resolvedTheme === "light" ? "light" : "dark";
-  const hideModern = borderYear !== undefined && borderYear < 1900;
-  const styleKey = `${mode}:${hideModern}`;
-  const lineColor = routeColors[mode];
-  const highlightsKey = highlightPolities.join("|");
+  const mode: MapMode = resolvedTheme === "light" ? "light" : "dark";
+  const styleUrl = cartoStyles[mode];
+  const lineColor = routeInks[mode];
 
   const allLegs = useMemo(
     () => (showRoute ? buildRouteGeoJsonLegs(points, closedLoop) : []),
@@ -633,23 +388,26 @@ export function MapCanvas({
   );
 
   const fitKey = useMemo(
-    () => `${closedLoop}:${points.map((point) => `${point.lat},${point.lon}`).join("|")}`,
-    [closedLoop, points],
+    () =>
+      `${closedLoop}:${areaBounds?.flat().join(",") ?? ""}:${points.map((point) => `${point.lat},${point.lon}`).join("|")}`,
+    [closedLoop, areaBounds, points],
   );
 
-  const initialHideModernRef = useRef(hideModern);
+  const initialStyleRef = useRef(styleUrl);
+  const initialModeRef = useRef(mode);
+  const initialAttributionRef = useRef(attribution);
   const latestRef = useRef({
     points,
     closedLoop,
     allSegments,
     drawnSegments,
     lineColor,
+    areas,
+    areaBounds,
     mode,
-    borderData,
-    highlightPolities,
     onSelect,
+    onSelectArea,
     onUnavailable,
-    onSnapshotLoaded,
   });
 
   useEffect(() => {
@@ -659,38 +417,14 @@ export function MapCanvas({
       allSegments,
       drawnSegments,
       lineColor,
+      areas,
+      areaBounds,
       mode,
-      borderData,
-      highlightPolities,
       onSelect,
+      onSelectArea,
       onUnavailable,
-      onSnapshotLoaded,
     };
   });
-
-  useEffect(() => {
-    if (borderYear === undefined) {
-      return undefined;
-    }
-    let cancelled = false;
-    void loadBorderIndex().then(async (index) => {
-      if (cancelled || !index) return;
-      const snapshot = selectBorderSnapshot(index, borderYear);
-      if (!snapshot) return;
-      const raw = await loadBorderSnapshot(snapshot.file);
-      if (cancelled || !raw) return;
-      const highlights = highlightsKey.length > 0 ? highlightsKey.split("|") : [];
-      const tagged = tagBorderCollection(raw, highlights);
-      setBorderData(tagged);
-      setSelectedPolity(null);
-      latestRef.current.onSnapshotLoaded?.(snapshot);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [borderYear, highlightsKey]);
-
-  const activeBorderData = borderYear === undefined ? emptyBorderData : borderData;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -699,67 +433,66 @@ export function MapCanvas({
     }
 
     let map: MapLibreMap;
-    const initialMode = latestRef.current.mode;
-    const initialHideModern = initialHideModernRef.current;
     try {
-      const camera = initialCamera(latestRef.current.points, latestRef.current.closedLoop);
+      const camera = initialCamera(
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        latestRef.current.areaBounds,
+      );
       map = new MapLibreMap({
         container,
-        style: buildAtlasStyle(initialMode, initialHideModern),
         ...camera,
         attributionControl: false,
         scrollZoom: false,
         pitchWithRotate: false,
         dragRotate: false,
       });
+      map.setStyle(initialStyleRef.current, {
+        transformStyle: vintageStyle(initialModeRef.current),
+      });
     } catch {
       latestRef.current.onUnavailable();
       return undefined;
     }
 
-    styleKeyRef.current = `${initialMode}:${initialHideModern}`;
+    styleRef.current = initialStyleRef.current;
     mapRef.current = map;
-    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    map.addControl(
+      new AttributionControl({ compact: true, customAttribution: initialAttributionRef.current }),
+      "bottom-right",
+    );
 
     const applyLayers = (): void => {
-      syncBorderLayers(
-        map,
-        latestRef.current.borderData.polygons,
-        latestRef.current.borderData.labels,
-        latestRef.current.mode,
-      );
-      syncRouteLayers(
-        map,
-        latestRef.current.allSegments,
-        latestRef.current.drawnSegments,
-        latestRef.current.lineColor,
-      );
-      setLoaded(true);
-    };
-
-    const handlePolityClick = (event: MapLayerMouseEvent): void => {
-      const feature = event.features?.[0];
-      const name =
-        typeof feature?.properties?.["name"] === "string" ? feature.properties["name"] : null;
-      const fromYear =
-        typeof feature?.properties?.["fromYear"] === "number"
-          ? feature.properties["fromYear"]
-          : null;
-      const toYear =
-        typeof feature?.properties?.["toYear"] === "number" ? feature.properties["toYear"] : null;
-      const area =
-        typeof feature?.properties?.["area"] === "number" ? feature.properties["area"] : 0;
-      if (name && fromYear !== null && toYear !== null) {
-        setSelectedPolity({ name, fromYear, toYear, area });
+      const latest = latestRef.current;
+      if (latest.areas) {
+        syncAreaLayers(map, latest.areas, latest.mode);
       }
+      syncRouteLayers(map, latest.allSegments, latest.drawnSegments, latest.lineColor);
+      setLoaded(true);
     };
 
     map.on("style.load", applyLayers);
     map.on("load", () => {
-      fitCamera(map, latestRef.current.points, latestRef.current.closedLoop, 0);
+      fitCamera(
+        map,
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        0,
+        latestRef.current.areaBounds,
+      );
       applyLayers();
     });
-    map.on("click", borderFillLayerId, handlePolityClick);
+    map.on("click", (event) => {
+      const selectArea = latestRef.current.onSelectArea;
+      if (!selectArea || !map.getLayer(areaFillLayerId)) {
+        return;
+      }
+      const [feature] = map.queryRenderedFeatures(event.point, { layers: [areaFillLayerId] });
+      const index: unknown = feature?.properties["index"];
+      if (typeof index === "number") {
+        selectArea(index);
+      }
+    });
     map.on("webglcontextlost", () => latestRef.current.onUnavailable());
 
     return () => {
@@ -769,28 +502,35 @@ export function MapCanvas({
       markersRef.current = [];
       map.remove();
       mapRef.current = null;
-      styleKeyRef.current = null;
+      styleRef.current = null;
       setLoaded(false);
     };
   }, []);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || styleKeyRef.current === styleKey) {
+    if (!map || styleRef.current === styleUrl) {
       return;
     }
-    styleKeyRef.current = styleKey;
-    map.setStyle(buildAtlasStyle(mode, hideModern));
-  }, [styleKey, mode, hideModern]);
+    styleRef.current = styleUrl;
+    map.setStyle(styleUrl, { transformStyle: vintageStyle(mode) });
+  }, [styleUrl, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !loaded) {
       return;
     }
-    syncBorderLayers(map, activeBorderData.polygons, activeBorderData.labels, mode);
     syncRouteLayers(map, allSegments, drawnSegments, lineColor);
-  }, [loaded, activeBorderData, mode, allSegments, drawnSegments, lineColor]);
+  }, [loaded, allSegments, drawnSegments, lineColor]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loaded || !areas) {
+      return;
+    }
+    syncAreaLayers(map, areas, mode);
+  }, [loaded, areas, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -798,8 +538,8 @@ export function MapCanvas({
       return;
     }
     fitKeyRef.current = fitKey;
-    fitCamera(map, points, closedLoop, 0);
-  }, [fitKey, points, closedLoop]);
+    fitCamera(map, points, closedLoop, 0, areaBounds);
+  }, [fitKey, points, closedLoop, areaBounds]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -826,29 +566,19 @@ export function MapCanvas({
   const handleReset = useCallback((): void => {
     const map = mapRef.current;
     if (map) {
-      fitCamera(map, latestRef.current.points, latestRef.current.closedLoop, 220);
+      fitCamera(
+        map,
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        220,
+        latestRef.current.areaBounds,
+      );
     }
   }, []);
 
   return (
-    <div className="relative h-80 w-full overflow-hidden rounded-3xl bg-accent sm:h-96">
+    <div className="relative h-64 w-full overflow-hidden rounded-3xl bg-accent sm:h-72">
       <div ref={containerRef} role="region" aria-label={ariaLabel} className="saga-map size-full" />
-      <div className="saga-map-vignette pointer-events-none absolute inset-0" aria-hidden />
-      <div className="pointer-events-none absolute bottom-2.5 left-2.5 flex items-end gap-2">
-        <CompassRose />
-        {selectedPolity && borderYear !== undefined ? (
-          <button
-            type="button"
-            onClick={() => setSelectedPolity(null)}
-            className="pointer-events-auto rounded-full bg-card/92 px-2.5 py-1 text-xs text-foreground shadow-card transition-colors hover:bg-card"
-          >
-            <span className="font-medium">{selectedPolity.name}</span>
-            <span className="ml-1.5 text-muted-foreground tabular-nums">
-              {`${formatBorderYear(selectedPolity.fromYear)} - ${formatBorderYear(selectedPolity.toYear)}`}
-            </span>
-          </button>
-        ) : null}
-      </div>
       <div className="pointer-events-none absolute top-2.5 right-2.5 flex flex-col gap-1">
         <button
           type="button"

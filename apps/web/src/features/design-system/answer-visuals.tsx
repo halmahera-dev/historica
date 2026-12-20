@@ -26,7 +26,9 @@ import {
   SuccessionView,
   WitnessView,
 } from "@/features/answer/components/narrative";
+import { PictogramView } from "@/features/answer/components/pictogram";
 import { SeriesChartView } from "@/features/answer/components/series";
+import { TerritoryMapView } from "@/features/answer/components/territory-map";
 import { sagaLibrary } from "@/features/answer/library";
 import { examplePrograms } from "@workspace/answer/examples";
 import { Block, Section } from "@/features/design-system/parts";
@@ -35,13 +37,13 @@ function Column({ children }: { readonly children: ReactNode }): ReactNode {
   return <div className="w-full max-w-xl">{children}</div>;
 }
 
-/** Living showcase of all 22 OpenUI answer components using checkable historical examples. */
+/** Living showcase of all 24 OpenUI answer components using checkable historical examples. */
 export function AnswerVisuals(): ReactNode {
   return (
     <Section
       id="answers"
       title="Answer visuals"
-      note="The 22 OpenUI components drawn inside a max-w-xl column with vintage atlas maps, Cliopatria borders, and curated Hugeicons."
+      note="The 24 OpenUI components drawn inside a max-w-xl column with vintage CARTO maps, Cliopatria borders, and curated Hugeicons."
     >
       <Block
         name="Spread and Beat"
@@ -67,7 +69,7 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="RouteMap"
-        use="Vintage atlas MapLibre GL map with Cliopatria historical borders, leg-by-leg playback, Minard-style line widths, and curated stop icons."
+        use="Vintage CARTO MapLibre GL map with leg-by-leg playback, Minard-style line widths, Wikidata coordinates, and curated stop icons."
       >
         <Column>
           <RouteMapView
@@ -75,9 +77,6 @@ export function AnswerVisuals(): ReactNode {
               title: "Magellan and Elcano's westward voyage",
               closedLoop: true,
               metricLabel: "ships",
-              year: 1519,
-              endYear: 1530,
-              highlightPolities: ["Castile", "Portugal"],
               stops: [
                 {
                   name: "Seville",
@@ -132,21 +131,13 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="WorldPin"
-        use="Vintage atlas locator map with Cliopatria historical border overlays, optional era scrubber, and highlighted empires."
+        use="Vintage CARTO locator map fitted to global or regional pins with Wikidata coordinates and optional curated icons."
       >
         <div className="flex flex-col gap-5">
           <Column>
             <WorldPinView
               props={{
                 title: "Mediterranean powers, 200 BC to 100 AD",
-                year: -200,
-                endYear: 100,
-                highlightPolities: [
-                  "Carthage",
-                  "Roman Republic",
-                  "Roman Empire",
-                  "Ptolemaic Kingdom",
-                ],
                 pins: [
                   {
                     name: "Carthage",
@@ -207,6 +198,24 @@ export function AnswerVisuals(): ReactNode {
       </Block>
 
       <Block
+        name="TerritoryMap"
+        use="Land each realm held in one year, shaded from the Cliopatria border atlas."
+      >
+        <Column>
+          <TerritoryMapView
+            props={{
+              title: "Rome and Parthia at Trajan's death",
+              year: 117,
+              realms: [
+                { name: "Roman Empire", highlight: true, note: "Largest extent under Trajan" },
+                { name: "Parthian Empire" },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
         name="Timeline"
         use="Interactive chronological scrubber and milestone list with story-order playback."
       >
@@ -218,21 +227,25 @@ export function AnswerVisuals(): ReactNode {
                 {
                   label: "Midday",
                   title: "Ash column rises",
+                  icon: "flame",
                   detail: "Pliny's letters place the initial blast around noon",
                 },
                 {
                   label: "Afternoon",
                   title: "Pumice falls on roofs",
+                  icon: "mountain",
                   detail: "Light stones rain down while roads stay passable",
                 },
                 {
                   label: "Night",
                   title: "Roofs give way",
+                  icon: "city",
                   detail: "Heavy ash collapses buildings as many flee",
                 },
                 {
                   label: "Next morning",
                   title: "Pyroclastic surges hit",
+                  icon: "skull",
                   detail: "Clouds of hot gas bury the town",
                   highlight: true,
                 },
@@ -541,6 +554,30 @@ export function AnswerVisuals(): ReactNode {
                   value: "2h 40m",
                   sublabel: "14-15 April 1912",
                   icon: "hourglass",
+                },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
+        name="Pictogram"
+        use="Rows of one repeated icon, each worth the same count, for people, ships, or soldiers."
+      >
+        <Column>
+          <PictogramView
+            props={{
+              title: "Who came home from Magellan's fleet",
+              icon: "people",
+              unit: "men",
+              groups: [
+                { label: "Set out", value: 270, note: "Five ships left Seville in 1519" },
+                {
+                  label: "Came home",
+                  value: 18,
+                  highlight: true,
+                  note: "Victoria reached Spain in 1522",
                 },
               ],
             }}
