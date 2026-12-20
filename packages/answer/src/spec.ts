@@ -11,22 +11,79 @@ interface ComponentSpec<TSchema extends z.ZodObject = z.ZodObject> {
 
 const certaintySchema = z.enum(["exact", "approx", "disputed"]);
 
+/** Names of the small pictures a visual can carry. The agent is told this list once, so each `icon` prop stays a plain string. */
+export const iconNames = [
+  "ship",
+  "army",
+  "ruler",
+  "castle",
+  "temple",
+  "church",
+  "mosque",
+  "pyramid",
+  "city",
+  "home",
+  "people",
+  "horse",
+  "camel",
+  "coin",
+  "gold",
+  "trade",
+  "crop",
+  "bread",
+  "fish",
+  "coffee",
+  "fire",
+  "death",
+  "disease",
+  "medicine",
+  "book",
+  "scroll",
+  "writing",
+  "law",
+  "flag",
+  "shield",
+  "bomb",
+  "factory",
+  "train",
+  "science",
+  "idea",
+  "telescope",
+  "compass",
+  "anchor",
+  "mountain",
+  "water",
+  "tree",
+  "tool",
+  "art",
+  "music",
+] as const;
+
+/** One of the icon names the app can draw. */
+export type IconName = (typeof iconNames)[number];
+
+const iconSchema = z.string().optional();
+
 const routeStopSchema = z.object({
   name: z.string(),
-  lat: z.number(),
-  lon: z.number(),
+  place: z.string().optional(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   year: z.string().optional(),
   detail: z.string().optional(),
   value: z.number().optional(),
+  icon: iconSchema,
 });
 
 const worldPinSchema = z.object({
   name: z.string(),
-  lat: z.number(),
-  lon: z.number(),
+  place: z.string().optional(),
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   era: z.string().optional(),
   note: z.string().optional(),
   highlight: z.boolean().optional(),
+  icon: iconSchema,
 });
 
 const timelineEventSchema = z.object({
@@ -35,6 +92,7 @@ const timelineEventSchema = z.object({
   detail: z.string().optional(),
   highlight: z.boolean().optional(),
   certainty: certaintySchema.optional(),
+  icon: iconSchema,
 });
 
 const lifespanSchema = z.object({
@@ -60,6 +118,7 @@ const statItemSchema = z.object({
   value: z.string(),
   sublabel: z.string().optional(),
   highlight: z.boolean().optional(),
+  icon: iconSchema,
 });
 
 const successionNodeSchema = z.object({
@@ -74,12 +133,28 @@ const causeStepSchema = z.object({
   title: z.string(),
   year: z.string().optional(),
   outcome: z.string().optional(),
+  icon: iconSchema,
 });
 
 const seriesPointSchema = z.object({
   label: z.string(),
   value: z.number(),
   displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
+const pictogramGroupSchema = z.object({
+  label: z.string(),
+  value: z.number(),
+  displayValue: z.string().optional(),
+  note: z.string().optional(),
+  highlight: z.boolean().optional(),
+});
+
+const realmSchema = z.object({
+  name: z.string(),
+  year: z.number().optional(),
   note: z.string().optional(),
   highlight: z.boolean().optional(),
 });
@@ -95,7 +170,7 @@ const splitSegmentSchema = z.object({
 const routeMapSpec = {
   name: "RouteMap",
   description:
-    "Map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change. Stops use decimal lat (-90..90) and lon (-180..180).",
+    "Map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change. The app places each stop from Wikidata: write name as its English Wikipedia article title, or add place with that title when name differs. Give decimal lat (-90..90) and lon (-180..180) only for a spot with no article, such as open sea.",
   props: z.object({
     title: z.string(),
     stops: z.array(routeStopSchema),
@@ -107,7 +182,7 @@ const routeMapSpec = {
 const worldPinSpec = {
   name: "WorldPin",
   description:
-    "Locator map fitted to the pins showing where places, empires, battles, or discoveries sat without a route line. Pins use decimal lat and lon.",
+    "Locator map fitted to the pins showing where places, empires, battles, or discoveries sat without a route line. Pins are placed like RouteMap stops: name or place is an English Wikipedia article title, and lat and lon are only for a spot with no article.",
   props: z.object({
     title: z.string(),
     pins: z.array(worldPinSchema),
@@ -249,6 +324,29 @@ const seriesChartSpec = {
   }),
 } satisfies ComponentSpec;
 
+const pictogramSpec = {
+  name: "Pictogram",
+  description:
+    "Isotype chart: rows of one repeated icon, each icon standing for the same count, so numbers of people, ships, soldiers, coins, or buildings read at a glance. 2 to 4 groups with positive values; the app picks how much one icon is worth.",
+  props: z.object({
+    title: z.string(),
+    icon: z.string(),
+    unit: z.string(),
+    groups: z.array(pictogramGroupSchema),
+  }),
+} satisfies ComponentSpec;
+
+const territoryMapSpec = {
+  name: "TerritoryMap",
+  description:
+    "Historical map shading the land each realm held in one year, with borders from the Cliopatria atlas (3400 BC to 2024). Write each realm name as its English Wikipedia article title, such as Roman Empire or Mughal Empire. year is an integer, negative for BC; a realm can set its own year to show it at a second date. 1 to 4 realms.",
+  props: z.object({
+    title: z.string(),
+    year: z.number(),
+    realms: z.array(realmSchema),
+  }),
+} satisfies ComponentSpec;
+
 const imageCardSpec = {
   name: "ImageCard",
   description:
@@ -292,12 +390,15 @@ const quoteCardDef = defineComponent({ ...quoteCardSpec, component: stubRenderer
 const mythDef = defineComponent({ ...mythSpec, component: stubRenderer });
 const splitBarDef = defineComponent({ ...splitBarSpec, component: stubRenderer });
 const seriesChartDef = defineComponent({ ...seriesChartSpec, component: stubRenderer });
+const pictogramDef = defineComponent({ ...pictogramSpec, component: stubRenderer });
+const territoryMapDef = defineComponent({ ...territoryMapSpec, component: stubRenderer });
 const imageCardDef = defineComponent({ ...imageCardSpec, component: stubRenderer });
 const imagePairDef = defineComponent({ ...imagePairSpec, component: stubRenderer });
 
 const leafDefinitions = [
   routeMapDef,
   worldPinDef,
+  territoryMapDef,
   timelineDef,
   periodZoomDef,
   lifespansDef,
@@ -310,6 +411,7 @@ const leafDefinitions = [
   mythDef,
   splitBarDef,
   seriesChartDef,
+  pictogramDef,
   imageCardDef,
   imagePairDef,
 ];
@@ -317,6 +419,7 @@ const leafDefinitions = [
 const blockRefs = z.union([
   routeMapDef.ref,
   worldPinDef.ref,
+  territoryMapDef.ref,
   timelineDef.ref,
   periodZoomDef.ref,
   lifespansDef.ref,
@@ -329,6 +432,7 @@ const blockRefs = z.union([
   mythDef.ref,
   splitBarDef.ref,
   seriesChartDef.ref,
+  pictogramDef.ref,
   imageCardDef.ref,
   imagePairDef.ref,
 ]);
@@ -385,6 +489,7 @@ export const componentMetadata: {
   readonly Myth: typeof mythSpec;
   readonly RouteMap: typeof routeMapSpec;
   readonly WorldPin: typeof worldPinSpec;
+  readonly TerritoryMap: typeof territoryMapSpec;
   readonly Timeline: typeof timelineSpec;
   readonly PeriodZoom: typeof periodZoomSpec;
   readonly Lifespans: typeof lifespansSpec;
@@ -396,6 +501,7 @@ export const componentMetadata: {
   readonly QuoteCard: typeof quoteCardSpec;
   readonly SplitBar: typeof splitBarSpec;
   readonly SeriesChart: typeof seriesChartSpec;
+  readonly Pictogram: typeof pictogramSpec;
   readonly ImageCard: typeof imageCardSpec;
   readonly ImagePair: typeof imagePairSpec;
 } = {
@@ -405,6 +511,7 @@ export const componentMetadata: {
   Myth: mythSpec,
   RouteMap: routeMapSpec,
   WorldPin: worldPinSpec,
+  TerritoryMap: territoryMapSpec,
   Timeline: timelineSpec,
   PeriodZoom: periodZoomSpec,
   Lifespans: lifespansSpec,
@@ -416,9 +523,19 @@ export const componentMetadata: {
   QuoteCard: quoteCardSpec,
   SplitBar: splitBarSpec,
   SeriesChart: seriesChartSpec,
+  Pictogram: pictogramSpec,
   ImageCard: imageCardSpec,
   ImagePair: imagePairSpec,
 };
+
+/** Visuals that are boxes of words rather than pictures. An answer opens on a picture and uses at most one of these. */
+export const wordCards: readonly (keyof typeof componentMetadata)[] = [
+  "StatGrid",
+  "ThenVsNow",
+  "CauseChain",
+  "QuoteCard",
+  "Myth",
+];
 
 /** Server-safe OpenUI library used to generate the agent's prompt and to parse its answers. */
 export const serverSpecLibrary: Library<() => null, never> = createLibrary({

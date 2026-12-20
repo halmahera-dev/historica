@@ -10,6 +10,9 @@ import { createContext, useContext, useMemo, useState } from "react";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import type { IconName } from "@workspace/answer/spec";
+
+import { HistoryIcon, readIcon } from "./icons";
 import { WitnessPortrait } from "./images";
 import { usePlayback, useView } from "./playback";
 import {
@@ -67,6 +70,7 @@ interface CauseStep {
   readonly title: string;
   readonly year?: string;
   readonly outcome?: string;
+  readonly icon?: IconName;
 }
 
 function parseSuccessionNode(raw: unknown): SuccessionNode | null {
@@ -98,6 +102,7 @@ function parseCauseStep(raw: unknown): CauseStep | null {
     title,
     year: readText(raw["year"]),
     outcome: readText(raw["outcome"]),
+    icon: readIcon(raw["icon"]),
   };
 }
 
@@ -396,11 +401,12 @@ export function CauseChainView({ props }: { readonly props: Record<string, unkno
               >
                 <span
                   className={cn(
-                    "mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
+                    "flex shrink-0 items-center justify-center rounded-full text-xs font-medium tabular-nums",
+                    step.icon ? "size-8" : "mt-0.5 size-6",
                     active ? "bg-brand text-brand-foreground" : "bg-brand/12 text-brand-text",
                   )}
                 >
-                  {index + 1}
+                  {step.icon ? <HistoryIcon name={step.icon} size={17} /> : index + 1}
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">

@@ -16,6 +16,7 @@
     "packages/ui/src/styles/typeset.css",
     "**/.next/**",
     "**/.lake/**",
-    "**/next-env.d.ts"
+    "**/next-env.d.ts",
+    "apps/web/public/territories/**"
   ]
 }

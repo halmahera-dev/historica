@@ -6,6 +6,7 @@ import { Renderer } from "@openuidev/react-lang";
 
 import { FollowUpProvider } from "@/features/answer/components/narrative";
 import { sagaLibrary } from "@/features/answer/library";
+import { tidyProgram } from "@workspace/answer/program";
 
 /**
  * One answer, drawn from its OpenUI program. It fills in while the program is still streaming.
@@ -22,7 +23,7 @@ export function Answer({
 }): ReactNode {
   return (
     <FollowUpProvider onSelect={onFollowUp}>
-      <Renderer response={program} library={sagaLibrary} isStreaming={isStreaming} />
+      <Renderer response={tidyProgram(program)} library={sagaLibrary} isStreaming={isStreaming} />
     </FollowUpProvider>
   );
 }

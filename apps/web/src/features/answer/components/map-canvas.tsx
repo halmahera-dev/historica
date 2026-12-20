@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import type { FeatureCollection } from "geojson";
-import type { GeoJSONSource } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource } from "maplibre-gl";
 import type { ReactNode } from "react";
 
 import { Add01Icon, MinusSignIcon, Target01Icon } from "@hugeicons/core-free-icons";
@@ -12,8 +12,12 @@ import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker } from "ma
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import type { IconName } from "@workspace/answer/spec";
 import { cn } from "@workspace/ui/lib/utils";
 
+import type { MapMode } from "./map-style";
+import { createIconElement } from "./icons";
+import { realmInks, routeInks, vintageStyle } from "./map-style";
 import { buildRouteGeoJsonLegs, hasAntimeridianCrossing } from "./world-svg";
 
 /** Marker coordinate and visual state drawn on the MapLibre canvas. */
@@ -24,18 +28,20 @@ export interface MapCanvasPoint {
   readonly accented: boolean;
   readonly active: boolean;
   readonly value?: number;
+  readonly icon?: IconName;
 }
 
-const cartoStyles = {
+/** West-south and east-north corners, in degrees. */
+export type MapBounds = readonly [readonly [number, number], readonly [number, number]];
+
+const cartoStyles: Readonly<Record<MapMode, string>> = {
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
   dark: "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
-} as const;
+};
 
-const routeColors = {
-  light: "#be123c",
-  dark: "#fb7185",
-} as const;
-
+const areaSourceId = "saga-areas";
+const areaFillLayerId = "saga-areas-fill";
+const areaLineLayerId = "saga-areas-line";
 const routeSourceId = "saga-route-all";
 const drawnSourceId = "saga-route-drawn";
 const routeLayerId = "saga-route-all-line";
@@ -90,15 +96,29 @@ function toFeatureCollection(segments: readonly WeightedSegment[]): FeatureColle
   };
 }
 
+const areaFit = { padding: 28, maxZoom: 6 } as const;
+
+function toLngLatBounds(bounds: MapBounds): [[number, number], [number, number]] {
+  const [[west, south], [east, north]] = bounds;
+  return [
+    [west, south],
+    [east, north],
+  ];
+}
+
 function initialCamera(
   points: readonly MapCanvasPoint[],
   closedLoop: boolean,
+  areaBounds: MapBounds | undefined,
 ): {
   readonly bounds?: [[number, number], [number, number]];
   readonly center?: [number, number];
   readonly zoom?: number;
   readonly fitBoundsOptions?: { readonly padding: number; readonly maxZoom: number };
 } {
+  if (areaBounds) {
+    return { bounds: toLngLatBounds(areaBounds), fitBoundsOptions: areaFit };
+  }
   if (points.length === 0) {
     return { center: [0, 18], zoom: 0.8 };
   }
@@ -133,7 +153,12 @@ function fitCamera(
   points: readonly MapCanvasPoint[],
   closedLoop: boolean,
   duration: number,
+  areaBounds: MapBounds | undefined,
 ): void {
+  if (areaBounds) {
+    map.fitBounds(toLngLatBounds(areaBounds), { ...areaFit, duration });
+    return;
+  }
   if (points.length === 0) {
     map.jumpTo({ center: [0, 18], zoom: 0.8 });
     return;
@@ -217,6 +242,53 @@ function syncRouteLayers(
   }
 }
 
+function syncAreaLayers(map: MapLibreMap, areas: FeatureCollection, mode: MapMode): void {
+  const inks = realmInks[mode];
+  const toneColor: ExpressionSpecification = [
+    "match",
+    ["get", "tone"],
+    0,
+    inks[0] ?? routeInks[mode],
+    1,
+    inks[1] ?? routeInks[mode],
+    2,
+    inks[2] ?? routeInks[mode],
+    inks[3] ?? routeInks[mode],
+  ];
+  const existing = map.getSource<GeoJSONSource>(areaSourceId);
+  if (existing) {
+    void existing.setData(areas);
+  } else if (map.isStyleLoaded()) {
+    map.addSource(areaSourceId, { type: "geojson", data: areas });
+    map.addLayer({
+      id: areaFillLayerId,
+      type: "fill",
+      source: areaSourceId,
+      paint: {
+        "fill-color": toneColor,
+        "fill-opacity": ["case", ["boolean", ["get", "active"], false], 0.42, 0.22],
+      },
+    });
+    map.addLayer({
+      id: areaLineLayerId,
+      type: "line",
+      source: areaSourceId,
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": toneColor,
+        "line-width": ["case", ["boolean", ["get", "active"], false], 2, 1.1],
+        "line-opacity": 0.85,
+      },
+    });
+  }
+  if (map.getLayer(areaFillLayerId)) {
+    map.setPaintProperty(areaFillLayerId, "fill-color", toneColor);
+  }
+  if (map.getLayer(areaLineLayerId)) {
+    map.setPaintProperty(areaLineLayerId, "line-color", toneColor);
+  }
+}
+
 function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
@@ -233,16 +305,30 @@ function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLBu
     );
     button.append(halo);
   }
-  const dot = document.createElement("span");
-  dot.className = cn(
-    "block rounded-full border-2 shadow-card transition-colors",
-    point.active
-      ? "size-3 border-brand-text bg-brand-text"
-      : point.accented
-        ? "size-2.5 border-brand-text bg-card"
-        : "size-2.5 border-foreground bg-card",
-  );
-  button.append(dot);
+  if (point.icon) {
+    const badge = document.createElement("span");
+    badge.className = cn(
+      "relative flex size-6 items-center justify-center rounded-full border shadow-card transition-colors",
+      point.active
+        ? "border-brand-text bg-brand-text text-card"
+        : point.accented
+          ? "border-brand-text bg-card text-brand-text"
+          : "border-foreground/40 bg-card text-foreground",
+    );
+    badge.append(createIconElement(point.icon, 14));
+    button.append(badge);
+  } else {
+    const dot = document.createElement("span");
+    dot.className = cn(
+      "block rounded-full border-2 shadow-card transition-colors",
+      point.active
+        ? "size-3 border-brand-text bg-brand-text"
+        : point.accented
+          ? "size-2.5 border-brand-text bg-card"
+          : "size-2.5 border-foreground bg-card",
+    );
+    button.append(dot);
+  }
   button.addEventListener("click", (event) => {
     event.stopPropagation();
     onSelect();
@@ -250,14 +336,21 @@ function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLBu
   return button;
 }
 
-/** Lazy-loaded MapLibre GL map styled with CARTO light/dark tiles and Saga tokens. */
+/**
+ * Lazy-loaded MapLibre GL map on CARTO vector tiles, restyled as a vintage printed map.
+ * Optional `areas` shades realms: each feature carries `index` (passed to `onSelectArea`), `tone` 0 to 3 and `active`.
+ */
 export function MapCanvas({
   ariaLabel,
   points,
   showRoute = false,
   closedLoop = false,
   drawnLegs = 0,
+  areas,
+  areaBounds,
+  attribution,
   onSelect,
+  onSelectArea,
   onUnavailable,
 }: {
   readonly ariaLabel: string;
@@ -265,7 +358,11 @@ export function MapCanvas({
   readonly showRoute?: boolean;
   readonly closedLoop?: boolean;
   readonly drawnLegs?: number;
+  readonly areas?: FeatureCollection;
+  readonly areaBounds?: MapBounds;
+  readonly attribution?: string;
   readonly onSelect: (index: number) => void;
+  readonly onSelectArea?: (index: number) => void;
   readonly onUnavailable: () => void;
 }): ReactNode {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -276,9 +373,9 @@ export function MapCanvas({
   const [loaded, setLoaded] = useState(false);
 
   const { resolvedTheme } = useTheme();
-  const mode = resolvedTheme === "light" ? "light" : "dark";
+  const mode: MapMode = resolvedTheme === "light" ? "light" : "dark";
   const styleUrl = cartoStyles[mode];
-  const lineColor = routeColors[mode];
+  const lineColor = routeInks[mode];
 
   const allLegs = useMemo(
     () => (showRoute ? buildRouteGeoJsonLegs(points, closedLoop) : []),
@@ -291,18 +388,25 @@ export function MapCanvas({
   );
 
   const fitKey = useMemo(
-    () => `${closedLoop}:${points.map((point) => `${point.lat},${point.lon}`).join("|")}`,
-    [closedLoop, points],
+    () =>
+      `${closedLoop}:${areaBounds?.flat().join(",") ?? ""}:${points.map((point) => `${point.lat},${point.lon}`).join("|")}`,
+    [closedLoop, areaBounds, points],
   );
 
   const initialStyleRef = useRef(styleUrl);
+  const initialModeRef = useRef(mode);
+  const initialAttributionRef = useRef(attribution);
   const latestRef = useRef({
     points,
     closedLoop,
     allSegments,
     drawnSegments,
     lineColor,
+    areas,
+    areaBounds,
+    mode,
     onSelect,
+    onSelectArea,
     onUnavailable,
   });
 
@@ -313,7 +417,11 @@ export function MapCanvas({
       allSegments,
       drawnSegments,
       lineColor,
+      areas,
+      areaBounds,
+      mode,
       onSelect,
+      onSelectArea,
       onUnavailable,
     };
   });
@@ -326,15 +434,21 @@ export function MapCanvas({
 
     let map: MapLibreMap;
     try {
-      const camera = initialCamera(latestRef.current.points, latestRef.current.closedLoop);
+      const camera = initialCamera(
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        latestRef.current.areaBounds,
+      );
       map = new MapLibreMap({
         container,
-        style: initialStyleRef.current,
         ...camera,
         attributionControl: false,
         scrollZoom: false,
         pitchWithRotate: false,
         dragRotate: false,
+      });
+      map.setStyle(initialStyleRef.current, {
+        transformStyle: vintageStyle(initialModeRef.current),
       });
     } catch {
       latestRef.current.onUnavailable();
@@ -343,22 +457,41 @@ export function MapCanvas({
 
     styleRef.current = initialStyleRef.current;
     mapRef.current = map;
-    map.addControl(new AttributionControl({ compact: true }), "bottom-right");
+    map.addControl(
+      new AttributionControl({ compact: true, customAttribution: initialAttributionRef.current }),
+      "bottom-right",
+    );
 
     const applyLayers = (): void => {
-      syncRouteLayers(
-        map,
-        latestRef.current.allSegments,
-        latestRef.current.drawnSegments,
-        latestRef.current.lineColor,
-      );
+      const latest = latestRef.current;
+      if (latest.areas) {
+        syncAreaLayers(map, latest.areas, latest.mode);
+      }
+      syncRouteLayers(map, latest.allSegments, latest.drawnSegments, latest.lineColor);
       setLoaded(true);
     };
 
     map.on("style.load", applyLayers);
     map.on("load", () => {
-      fitCamera(map, latestRef.current.points, latestRef.current.closedLoop, 0);
+      fitCamera(
+        map,
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        0,
+        latestRef.current.areaBounds,
+      );
       applyLayers();
+    });
+    map.on("click", (event) => {
+      const selectArea = latestRef.current.onSelectArea;
+      if (!selectArea || !map.getLayer(areaFillLayerId)) {
+        return;
+      }
+      const [feature] = map.queryRenderedFeatures(event.point, { layers: [areaFillLayerId] });
+      const index: unknown = feature?.properties["index"];
+      if (typeof index === "number") {
+        selectArea(index);
+      }
     });
     map.on("webglcontextlost", () => latestRef.current.onUnavailable());
 
@@ -380,8 +513,8 @@ export function MapCanvas({
       return;
     }
     styleRef.current = styleUrl;
-    map.setStyle(styleUrl);
-  }, [styleUrl]);
+    map.setStyle(styleUrl, { transformStyle: vintageStyle(mode) });
+  }, [styleUrl, mode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -393,12 +526,20 @@ export function MapCanvas({
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map || !loaded || !areas) {
+      return;
+    }
+    syncAreaLayers(map, areas, mode);
+  }, [loaded, areas, mode]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map || fitKeyRef.current === fitKey) {
       return;
     }
     fitKeyRef.current = fitKey;
-    fitCamera(map, points, closedLoop, 0);
-  }, [fitKey, points, closedLoop]);
+    fitCamera(map, points, closedLoop, 0, areaBounds);
+  }, [fitKey, points, closedLoop, areaBounds]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -425,7 +566,13 @@ export function MapCanvas({
   const handleReset = useCallback((): void => {
     const map = mapRef.current;
     if (map) {
-      fitCamera(map, latestRef.current.points, latestRef.current.closedLoop, 220);
+      fitCamera(
+        map,
+        latestRef.current.points,
+        latestRef.current.closedLoop,
+        220,
+        latestRef.current.areaBounds,
+      );
     }
   }, []);
 

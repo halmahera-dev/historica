@@ -2,13 +2,19 @@
 
 import type { ReactNode } from "react";
 
-import { lazy, Suspense, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import type { IconName } from "@workspace/answer/spec";
+
+import type { LatLon, PlaceDraft } from "../places";
+import { placeDrafts, placeQuery } from "../places";
+import { HistoryIcon, readIcon } from "./icons";
 import type { MapCanvasPoint } from "./map-canvas";
-import { useApproach, usePlayback } from "./playback";
+import { LazyMapCanvas, MapSlot } from "./map-slot";
+import { usePlayback } from "./playback";
 import {
   DetailBar,
   VisualPanel,
@@ -18,81 +24,82 @@ import {
   readNumber,
   readText,
 } from "./shared";
+import { usePlaces } from "./use-places";
 import { WorldGeography, buildRouteLegs, computeMapViewport, projectLonLat } from "./world-svg";
 
-const LazyMapCanvas = lazy(async () => ({
-  default: (await import("./map-canvas")).MapCanvas,
-}));
-
-interface RouteStop {
-  readonly name: string;
-  readonly lat: number;
-  readonly lon: number;
+interface RouteStopDraft extends PlaceDraft {
   readonly year?: string;
   readonly detail?: string;
   readonly value?: number;
+  readonly icon?: IconName;
 }
 
-interface WorldPinItem {
-  readonly name: string;
-  readonly lat: number;
-  readonly lon: number;
+interface WorldPinDraft extends PlaceDraft {
   readonly era?: string;
   readonly note?: string;
   readonly highlight: boolean;
+  readonly icon?: IconName;
 }
 
-function parseRouteStop(raw: unknown): RouteStop | null {
-  if (!isRecord(raw)) {
-    return null;
-  }
+interface RouteStop extends RouteStopDraft {
+  readonly lat: number;
+  readonly lon: number;
+}
+
+interface WorldPinItem extends WorldPinDraft {
+  readonly lat: number;
+  readonly lon: number;
+}
+
+function parsePlaceDraft(raw: Record<string, unknown>): PlaceDraft | null {
   const name = readText(raw["name"]);
-  const lat = readNumber(raw["lat"]);
-  const lon = readNumber(raw["lon"]);
-  if (!name || lat === undefined || lon === undefined) {
+  if (!name) {
     return null;
   }
   return {
     name,
-    lat,
-    lon,
+    place: readText(raw["place"]),
+    lat: readNumber(raw["lat"]),
+    lon: readNumber(raw["lon"]),
+  };
+}
+
+function parseRouteStop(raw: unknown): RouteStopDraft | null {
+  const draft = isRecord(raw) ? parsePlaceDraft(raw) : null;
+  if (!isRecord(raw) || !draft) {
+    return null;
+  }
+  return {
+    ...draft,
     year: readText(raw["year"]),
     detail: readText(raw["detail"]),
     value: readNumber(raw["value"]),
+    icon: readIcon(raw["icon"]),
   };
 }
 
-function parseWorldPin(raw: unknown): WorldPinItem | null {
-  if (!isRecord(raw)) {
-    return null;
-  }
-  const name = readText(raw["name"]);
-  const lat = readNumber(raw["lat"]);
-  const lon = readNumber(raw["lon"]);
-  if (!name || lat === undefined || lon === undefined) {
+function parseWorldPin(raw: unknown): WorldPinDraft | null {
+  const draft = isRecord(raw) ? parsePlaceDraft(raw) : null;
+  if (!isRecord(raw) || !draft) {
     return null;
   }
   return {
-    name,
-    lat,
-    lon,
+    ...draft,
     era: readText(raw["era"]),
     note: readText(raw["note"]),
     highlight: readBoolean(raw["highlight"]),
+    icon: readIcon(raw["icon"]),
   };
 }
 
-function MapSlot({
-  fallback,
-  children,
-}: {
-  readonly fallback: ReactNode;
-  readonly children: ReactNode;
-}): ReactNode {
-  const { ref, seen } = useApproach();
-  return (
-    <div ref={ref}>{seen ? <Suspense fallback={fallback}>{children}</Suspense> : fallback}</div>
-  );
+function usePlacedDrafts<TDraft extends PlaceDraft>(
+  raw: unknown,
+  parse: (item: unknown) => TDraft | null,
+): readonly (TDraft & LatLon)[] {
+  const drafts = useMemo(() => readArray(raw, parse), [raw, parse]);
+  const queries = useMemo(() => drafts.map((draft) => placeQuery(draft)), [drafts]);
+  const resolved = usePlaces(queries);
+  return useMemo(() => placeDrafts(drafts, resolved), [drafts, resolved]);
 }
 
 function SvgRouteFallback({
@@ -279,7 +286,7 @@ const legMs = 600;
 export function RouteMapView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
   const metricLabel = readText(props["metricLabel"]);
-  const stops = useMemo(() => readArray(props["stops"], parseRouteStop), [props]);
+  const stops = usePlacedDrafts(props["stops"], parseRouteStop);
   const closedLoop = readBoolean(props["closedLoop"]);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
@@ -305,6 +312,7 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
         accented: index === 0 || index === stops.length - 1,
         active: index === activeIndex,
         value: stop.value,
+        icon: stop.icon,
       })),
     [stops, activeIndex],
   );
@@ -378,7 +386,11 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
                     : "bg-accent text-muted-foreground hover:text-foreground",
                 )}
               >
-                <span className="tabular-nums">{index + 1}</span>
+                {stop.icon ? (
+                  <HistoryIcon name={stop.icon} size={13} />
+                ) : (
+                  <span className="tabular-nums">{index + 1}</span>
+                )}
                 <span>{stop.name}</span>
               </button>
             );
@@ -392,7 +404,7 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
 /** Interactive locator map with fitted viewport and highlightable historical pins. */
 export function WorldPinView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
-  const pins = useMemo(() => readArray(props["pins"], parseWorldPin), [props]);
+  const pins = usePlacedDrafts(props["pins"], parseWorldPin);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
@@ -412,6 +424,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
         lon: pin.lon,
         accented: pin.highlight,
         active: index === activeIndex,
+        icon: pin.icon,
       })),
     [pins, activeIndex],
   );
@@ -467,6 +480,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
                     : "bg-accent text-muted-foreground hover:text-foreground",
                 )}
               >
+                {pin.icon ? <HistoryIcon name={pin.icon} size={13} /> : null}
                 <span>{pin.name}</span>
               </button>
             );

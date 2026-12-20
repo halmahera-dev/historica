@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { useIsStreaming } from "@openuidev/react-lang";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 
@@ -12,6 +11,7 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import type { ResolvedImage } from "../image-lookup";
 import { VisualPanel, readText } from "./shared";
+import { useAnswerStreaming } from "./streaming";
 
 const imageResponseSchema = z.object({
   image: z
@@ -49,7 +49,7 @@ type ImageState =
 
 function useResolvedImage(rawQuery: string | undefined): ImageState {
   const query = rawQuery?.trim() ?? "";
-  const pauseMs = useIsStreaming() ? typingPauseMs : 0;
+  const pauseMs = useAnswerStreaming() ? typingPauseMs : 0;
   const [result, setResult] = useState<{
     readonly query: string;
     readonly image: ResolvedImage | null;

@@ -27,7 +27,10 @@ import {
   SuccessionView,
   WitnessView,
 } from "@/features/answer/components/narrative";
+import { PictogramView } from "@/features/answer/components/pictogram";
+import { AnswerStreaming } from "@/features/answer/components/streaming";
 import { SeriesChartView } from "@/features/answer/components/series";
+import { TerritoryMapView } from "@/features/answer/components/territory-map";
 import { componentMetadata } from "@workspace/answer/spec";
 
 const beatComponent = defineComponent({
@@ -73,7 +76,11 @@ const spreadComponent = defineComponent({
     witness: z.optional(witnessComponent.ref),
     followUps: z.array(z.string()).optional(),
   }),
-  component: ({ props }) => <SpreadView props={props} />,
+  component: ({ props }) => (
+    <AnswerStreaming>
+      <SpreadView props={props} />
+    </AnswerStreaming>
+  ),
 });
 
 /** The OpenUI library the renderer draws answers with, permissive on root slots so beats stream progressively. */
@@ -90,6 +97,10 @@ export const sagaLibrary: Library = createLibrary({
     defineComponent({
       ...componentMetadata.WorldPin,
       component: ({ props }) => <WorldPinView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.TerritoryMap,
+      component: ({ props }) => <TerritoryMapView props={props} />,
     }),
     defineComponent({
       ...componentMetadata.Timeline,
@@ -134,6 +145,10 @@ export const sagaLibrary: Library = createLibrary({
     defineComponent({
       ...componentMetadata.SeriesChart,
       component: ({ props }) => <SeriesChartView props={props} />,
+    }),
+    defineComponent({
+      ...componentMetadata.Pictogram,
+      component: ({ props }) => <PictogramView props={props} />,
     }),
     defineComponent({
       ...componentMetadata.ImageCard,

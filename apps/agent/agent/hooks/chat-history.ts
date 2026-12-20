@@ -3,13 +3,8 @@ import { defineHook } from "eve/hooks";
 
 import { answerTitle } from "@workspace/answer/program";
 import { recordChat, titleChat } from "@workspace/db/chat";
+import { ownerId } from "../lib/caller";
 import { replyText } from "../lib/reply-text";
-
-function ownerId(
-  caller: { readonly authenticator: string; readonly principalId: string } | null,
-): string | null {
-  return caller?.authenticator === "neon-auth" ? caller.principalId : null;
-}
 
 export default defineHook({
   events: {

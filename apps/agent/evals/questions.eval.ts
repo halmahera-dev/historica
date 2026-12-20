@@ -1,12 +1,19 @@
 import { defineEval } from "eve/evals";
-import { equals } from "eve/evals/expect";
+import { equals, satisfies } from "eve/evals/expect";
 
-import { validateOpenUI } from "@workspace/answer/program";
+import { beatVisuals, validateOpenUI } from "@workspace/answer/program";
+import { wordCards } from "@workspace/answer/spec";
 
 interface QuestionCase {
   readonly kind: string;
   readonly ask: readonly string[];
   readonly isPlain?: boolean;
+}
+
+const wordCardNames = new Set<string>(wordCards);
+
+function countWordCards(visuals: readonly string[]): number {
+  return visuals.filter((name) => wordCardNames.has(name)).length;
 }
 
 const cases: readonly QuestionCase[] = [
@@ -56,9 +63,24 @@ export default cases.map(({ kind, ask, isPlain = false }) =>
         reply = turn.reply ?? "";
       }
       const { drawable, errors, result } = validateOpenUI(reply);
-      t.log(`${kind}: ${errors.join(" | ") || "clean"}\n${reply}`);
+      const visuals = beatVisuals(result);
+      t.log(`${kind}: ${visuals.join(" -> ")}\n${errors.join(" | ") || "clean"}\n${reply}`);
       t.check(drawable, equals(true));
       t.check(result?.root?.props["mode"] === "plain", equals(isPlain));
+      t.check(
+        visuals,
+        satisfies<readonly string[]>(
+          ([opening]) => opening === undefined || !wordCardNames.has(opening),
+          "opens on a picture",
+        ),
+      ).soft();
+      t.check(
+        visuals,
+        satisfies<readonly string[]>(
+          (names) => countWordCards(names) <= 1,
+          "at most one word card",
+        ),
+      ).soft();
       t.check(errors, equals([])).soft();
     },
   }),

@@ -7,6 +7,9 @@ import { useState } from "react";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
+import type { IconName } from "@workspace/answer/spec";
+
+import { HistoryIcon, readIcon } from "./icons";
 import { useView } from "./playback";
 import {
   DetailBar,
@@ -35,6 +38,7 @@ interface StatItem {
   readonly value: string;
   readonly sublabel?: string;
   readonly highlight: boolean;
+  readonly icon?: IconName;
 }
 
 interface SplitSegment {
@@ -112,6 +116,7 @@ function parseStatItem(raw: unknown): StatItem | null {
     value,
     sublabel: readText(raw["sublabel"]),
     highlight: readBoolean(raw["highlight"]),
+    icon: readIcon(raw["icon"]),
   };
 }
 
@@ -636,7 +641,19 @@ export function StatGridView({ props }: { readonly props: Record<string, unknown
             staggerClass(index),
           )}
         >
-          <span className="type-label text-muted-foreground">{stat.label}</span>
+          <span className="flex items-center gap-2">
+            {stat.icon ? (
+              <span
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-full",
+                  stat.highlight ? "bg-brand/12 text-brand-text" : "bg-accent text-foreground",
+                )}
+              >
+                <HistoryIcon name={stat.icon} size={17} />
+              </span>
+            ) : null}
+            <span className="type-label text-muted-foreground">{stat.label}</span>
+          </span>
           <span
             className={cn(
               "text-xl font-medium tracking-tight text-balance tabular-nums sm:text-2xl",

@@ -2,7 +2,7 @@ import type { ParseResult } from "@openuidev/lang-core";
 
 import { createParser, split, tokenize } from "@openuidev/lang-core";
 
-import { serverSpecLibrary } from "./spec";
+import { serverSpecLibrary, wordCards } from "./spec";
 
 /** Result of checking a completed reply. A `drawable` one can be shown, though its writing may still break Saga's rules. */
 export interface OpenUIValidation {
@@ -35,6 +35,8 @@ const singleInitialPattern = /\b[A-Z]\.(?=\s+[A-Z])/g;
 const dotPlaceholder = "\u0000";
 
 const beatSlots = ["opening", "middle", "closing"] as const;
+const wordCardNames = new Set<string>(wordCards);
+const pictureHint = "a map, chart, timeline, or image";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -158,6 +160,7 @@ function writingErrors(root: ParsedElement): string[] {
     return beatErrors;
   });
   const closingVisual = asElement(asElement(root.props["closing"])?.props["visual"]);
+  errors.push(...wordCardErrors(visualsOf(root)));
 
   if (mode === "person" && asElement(root.props["witness"])?.typeName !== "Witness") {
     errors.push('Mode "person" requires a Witness statement as the 7th argument on Spread.');
@@ -169,6 +172,34 @@ function writingErrors(root: ParsedElement): string[] {
     errors.push('Mode "plain" takes only the opening Beat. Remove middle and closing.');
   }
   return errors;
+}
+
+function visualsOf(root: ParsedElement): readonly string[] {
+  return slotsOf(root.props["mode"]).flatMap((slot) => {
+    const visual = asElement(asElement(root.props[slot])?.props["visual"]);
+    return visual ? [visual.typeName] : [];
+  });
+}
+
+function wordCardErrors(visuals: readonly string[]): string[] {
+  const [opening] = visuals;
+  const words = visuals.filter((name) => wordCardNames.has(name));
+  const errors: string[] = [];
+  if (opening !== undefined && wordCardNames.has(opening)) {
+    errors.push(`The opening visual ${opening} is a word card. Open with ${pictureHint}.`);
+  }
+  if (words.length > 1) {
+    errors.push(
+      `Use at most one word card per Spread, found ${words.join(" and ")}. Swap one for ${pictureHint}.`,
+    );
+  }
+  return errors;
+}
+
+/** The visual component of each Beat, in reading order, for a parsed reply. */
+export function beatVisuals(result: ParseResult | null): readonly string[] {
+  const root = asElement(result?.root);
+  return root ? visualsOf(root) : [];
 }
 
 const parser = createParser(serverSpecLibrary.toJSONSchema(), serverSpecLibrary.root);
@@ -241,9 +272,46 @@ export function lastDrawable(replies: readonly string[]): string | undefined {
   return replies.findLast((reply) => validateOpenUI(reply).drawable);
 }
 
-/** The headline of a valid answer, which names the chat it opens. */
+const dashPattern = /[\u2013\u2014]/gu;
+const ellipsisPattern = /\u2026|\.{3}/gu;
+const curlyQuotes = new Set(["\u2018", "\u2019", "\u201C", "\u201D"]);
+const stringDelimiters = new Set(['"', "'"]);
+
+function straightenQuotes(raw: string): string {
+  let delimiter: string | null = null;
+  let escaped = false;
+  let text = "";
+  for (const char of raw) {
+    if (delimiter !== null && !escaped && curlyQuotes.has(char)) {
+      text += delimiter === '"' ? "'" : "\\'";
+      continue;
+    }
+    text += char;
+    if (escaped) {
+      escaped = false;
+    } else if (delimiter !== null && char === "\\") {
+      escaped = true;
+    } else if (delimiter === null && stringDelimiters.has(char)) {
+      delimiter = char;
+    } else if (char === delimiter) {
+      delimiter = null;
+    }
+  }
+  return text;
+}
+
+/**
+ * The program with dashes, curly quotes and ellipses swapped for the plain marks the writing rules
+ * ask for. A curly quote becomes an apostrophe that can't close the string it sits in. Fixing these
+ * here costs nothing, where asking the model again re-sends the whole chat.
+ */
+export function tidyProgram(raw: string): string {
+  return straightenQuotes(raw).replace(dashPattern, "-").replace(ellipsisPattern, ".");
+}
+
+/** The headline of an answer that can be drawn, which names the chat it opens. */
 export function answerTitle(raw: string): string | null {
-  const { valid, result } = validateOpenUI(raw);
-  const title = valid ? result?.root?.props["title"] : undefined;
+  const { drawable, result } = validateOpenUI(tidyProgram(raw));
+  const title = drawable ? result?.root?.props["title"] : undefined;
   return typeof title === "string" && title.trim() !== "" ? title.trim() : null;
 }
