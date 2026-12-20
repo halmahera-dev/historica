@@ -7,11 +7,11 @@ import { useMemo, useState } from "react";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
-import type { IconName } from "@workspace/answer/spec";
+import type { HistoricalIconId } from "@workspace/answer/icons";
 
 import type { LatLon, PlaceDraft } from "../places";
 import { placeDrafts, placeQuery } from "../places";
-import { HistoryIcon, readIcon } from "./icons";
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import type { MapCanvasPoint } from "./map-canvas";
 import { LazyMapCanvas, MapSlot } from "./map-slot";
 import { usePlayback } from "./playback";
@@ -31,14 +31,14 @@ interface RouteStopDraft extends PlaceDraft {
   readonly year?: string;
   readonly detail?: string;
   readonly value?: number;
-  readonly icon?: IconName;
+  readonly icon?: HistoricalIconId;
 }
 
 interface WorldPinDraft extends PlaceDraft {
   readonly era?: string;
   readonly note?: string;
   readonly highlight: boolean;
-  readonly icon?: IconName;
+  readonly icon?: HistoricalIconId;
 }
 
 interface RouteStop extends RouteStopDraft {
@@ -74,7 +74,7 @@ function parseRouteStop(raw: unknown): RouteStopDraft | null {
     year: readText(raw["year"]),
     detail: readText(raw["detail"]),
     value: readNumber(raw["value"]),
-    icon: readIcon(raw["icon"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -88,7 +88,7 @@ function parseWorldPin(raw: unknown): WorldPinDraft | null {
     era: readText(raw["era"]),
     note: readText(raw["note"]),
     highlight: readBoolean(raw["highlight"]),
-    icon: readIcon(raw["icon"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -387,7 +387,7 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
                 )}
               >
                 {stop.icon ? (
-                  <HistoryIcon name={stop.icon} size={13} />
+                  <HistoricalIcon name={stop.icon} size={13} />
                 ) : (
                   <span className="tabular-nums">{index + 1}</span>
                 )}
@@ -480,7 +480,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
                     : "bg-accent text-muted-foreground hover:text-foreground",
                 )}
               >
-                {pin.icon ? <HistoryIcon name={pin.icon} size={13} /> : null}
+                {pin.icon ? <HistoricalIcon name={pin.icon} size={13} /> : null}
                 <span>{pin.name}</span>
               </button>
             );

@@ -12,11 +12,11 @@ import { AttributionControl, LngLatBounds, Map as MapLibreMap, Marker } from "ma
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import type { IconName } from "@workspace/answer/spec";
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { cn } from "@workspace/ui/lib/utils";
 
 import type { MapMode } from "./map-style";
-import { createIconElement } from "./icons";
+import { createHistoricalIconElement } from "./icon-map";
 import { realmInks, routeInks, vintageStyle } from "./map-style";
 import { buildRouteGeoJsonLegs, hasAntimeridianCrossing } from "./world-svg";
 
@@ -28,7 +28,7 @@ export interface MapCanvasPoint {
   readonly accented: boolean;
   readonly active: boolean;
   readonly value?: number;
-  readonly icon?: IconName;
+  readonly icon?: HistoricalIconId;
 }
 
 /** West-south and east-north corners, in degrees. */
@@ -315,7 +315,7 @@ function buildMarkerElement(point: MapCanvasPoint, onSelect: () => void): HTMLBu
           ? "border-brand-text bg-card text-brand-text"
           : "border-foreground/40 bg-card text-foreground",
     );
-    badge.append(createIconElement(point.icon, 14));
+    badge.append(createHistoricalIconElement(point.icon, 14));
     button.append(badge);
   } else {
     const dot = document.createElement("span");

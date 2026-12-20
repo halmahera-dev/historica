@@ -3,64 +3,22 @@ import type { Library } from "@openuidev/lang-core";
 import { createLibrary, defineComponent } from "@openuidev/lang-core";
 import { z } from "zod";
 
+/** Distinguishes visual-first graphic components from compact editorial text cards. */
+export type VisualTier = "graphic" | "editorial";
+
 interface ComponentSpec<TSchema extends z.ZodObject = z.ZodObject> {
   readonly name: string;
   readonly description: string;
   readonly props: TSchema;
 }
 
+interface LeafComponentSpec<
+  TSchema extends z.ZodObject = z.ZodObject,
+> extends ComponentSpec<TSchema> {
+  readonly visualTier: VisualTier;
+}
+
 const certaintySchema = z.enum(["exact", "approx", "disputed"]);
-
-/** Names of the small pictures a visual can carry. The agent is told this list once, so each `icon` prop stays a plain string. */
-export const iconNames = [
-  "ship",
-  "army",
-  "ruler",
-  "castle",
-  "temple",
-  "church",
-  "mosque",
-  "pyramid",
-  "city",
-  "home",
-  "people",
-  "horse",
-  "camel",
-  "coin",
-  "gold",
-  "trade",
-  "crop",
-  "bread",
-  "fish",
-  "coffee",
-  "fire",
-  "death",
-  "disease",
-  "medicine",
-  "book",
-  "scroll",
-  "writing",
-  "law",
-  "flag",
-  "shield",
-  "bomb",
-  "factory",
-  "train",
-  "science",
-  "idea",
-  "telescope",
-  "compass",
-  "anchor",
-  "mountain",
-  "water",
-  "tree",
-  "tool",
-  "art",
-  "music",
-] as const;
-
-/** One of the icon names the app can draw. */
-export type IconName = (typeof iconNames)[number];
 
 const iconSchema = z.string().optional();
 
@@ -127,6 +85,7 @@ const successionNodeSchema = z.object({
   span: z.string().optional(),
   parent: z.string().optional(),
   highlight: z.boolean().optional(),
+  icon: iconSchema,
 });
 
 const causeStepSchema = z.object({
@@ -167,40 +126,79 @@ const splitSegmentSchema = z.object({
   highlight: z.boolean().optional(),
 });
 
+const rankItemSchema = z.object({
+  name: z.string(),
+  value: z.number(),
+  displayValue: z.string().optional(),
+  note: z.string().optional(),
+  icon: iconSchema,
+  highlight: z.boolean().optional(),
+});
+
+const matrixCellSchema = z.object({
+  text: z.string(),
+  state: z.enum(["yes", "no", "partial", "neutral"]).optional(),
+});
+
+const matrixRowSchema = z.object({
+  label: z.string(),
+  icon: iconSchema,
+  cells: z.array(matrixCellSchema),
+});
+
+const flowNodeSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  icon: iconSchema,
+  group: z.enum(["origin", "hub", "destination"]).optional(),
+  highlight: z.boolean().optional(),
+});
+
+const flowEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  label: z.string().optional(),
+  weight: z.number().optional(),
+});
+
 const routeMapSpec = {
   name: "RouteMap",
+  visualTier: "graphic",
   description:
-    "Map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change. The app places each stop from Wikidata: write name as its English Wikipedia article title, or add place with that title when name differs. Give decimal lat (-90..90) and lon (-180..180) only for a spot with no article, such as open sea.",
+    "Vintage atlas map with an animated route and interactive waypoints, fitted to the stops. Optional value on stops scales leg thickness Minard-style as ships, crew, or armies change, and icon adds a curated glyph. The app places each stop from Wikidata: write name as its English Wikipedia article title, or add place with that title when name differs. Give decimal lat (-90..90) and lon (-180..180) only for a spot with no article, such as open sea.",
   props: z.object({
     title: z.string(),
     stops: z.array(routeStopSchema),
     closedLoop: z.boolean().optional(),
     metricLabel: z.string().optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const worldPinSpec = {
   name: "WorldPin",
+  visualTier: "graphic",
   description:
-    "Locator map fitted to the pins showing where places, empires, battles, or discoveries sat without a route line. Pins are placed like RouteMap stops: name or place is an English Wikipedia article title, and lat and lon are only for a spot with no article.",
+    "Vintage atlas locator map fitted to the pins showing where places, battles, or discoveries sat without a route line, with optional curated icons. Pins are placed like RouteMap stops: name or place is an English Wikipedia article title, and lat and lon are only for a spot with no article.",
   props: z.object({
     title: z.string(),
     pins: z.array(worldPinSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const timelineSpec = {
   name: "Timeline",
+  visualTier: "editorial",
   description:
-    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points. Each event can set its own certainty ('exact', 'approx', 'disputed') to mark an approximate date with a dashed hollow ring.",
+    "Interactive chronological scrubber and milestone list for sequences of events, eruptions, battles, reigns, or turning points. Each event can set certainty ('exact', 'approx', 'disputed') and an optional curated icon.",
   props: z.object({
     title: z.string(),
     events: z.array(timelineEventSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const periodZoomSpec = {
   name: "PeriodZoom",
+  visualTier: "graphic",
   description:
     "Macro-to-micro timeline pairing a bird's-eye era bar (macroStart..macroEnd) with a highlighted bracket zooming into a focused turning point (focusStart..focusEnd) and 2 to 4 events.",
   props: z.object({
@@ -213,10 +211,11 @@ const periodZoomSpec = {
     focusEnd: z.number(),
     events: z.array(timelineEventSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const lifespansSpec = {
   name: "Lifespans",
+  visualTier: "graphic",
   description:
     "Horizontal bar chart on a shared year axis that reveals durations and overlaps for lives, reigns, dynasties, or empires. Use integer years (negative for BC). Each span can set its own certainty ('exact', 'approx', 'disputed') to soften it.",
   props: z.object({
@@ -224,10 +223,11 @@ const lifespansSpec = {
     spans: z.array(lifespanSchema),
     unit: z.string().optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const scaleCompareSpec = {
   name: "ScaleCompare",
+  visualTier: "graphic",
   description:
     "Proportional visual size or scale comparison with silhouettes and a ruler. Ideal for ships, statues, buildings, people, monuments, or distances.",
   props: z.object({
@@ -235,12 +235,13 @@ const scaleCompareSpec = {
     unit: z.string(),
     items: z.array(scaleItemSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const thenVsNowSpec = {
   name: "ThenVsNow",
+  visualTier: "editorial",
   description:
-    "Side-by-side contrast between an earlier historical state and a later or modern one.",
+    "Visual contrast pairing an earlier historical state and a later or modern one, with optional curated icons (thenIcon, nowIcon) and proportional bar when values contain numbers.",
   props: z.object({
     title: z.string(),
     thenLabel: z.string(),
@@ -249,49 +250,57 @@ const thenVsNowSpec = {
     nowValue: z.string(),
     thenDetail: z.string().optional(),
     nowDetail: z.string().optional(),
+    thenIcon: iconSchema,
+    nowIcon: iconSchema,
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const statGridSpec = {
   name: "StatGrid",
+  visualTier: "editorial",
   description:
-    "Grid of 1 to 4 big-number figures for key dates, durations, distances, populations, or dimensions.",
+    "Compact grid of 1 to 4 big-number figures with optional curated icons for key dates, durations, distances, populations, or dimensions.",
   props: z.object({
     stats: z.array(statItemSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const successionSpec = {
   name: "Succession",
+  visualTier: "editorial",
   description:
-    "Succession line or family tree connecting rulers, dynasties, or lineages. Set parent to an earlier node's exact name to branch.",
+    "Visual branching lineage tree connecting rulers, dynasties, or heirs. Set parent to an earlier node's exact name to branch, and pass an optional curated icon.",
   props: z.object({
     title: z.string(),
     nodes: z.array(successionNodeSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const causeChainSpec = {
   name: "CauseChain",
-  description: "Cause-and-effect chain showing 3 to 5 linked steps from trigger to outcome.",
+  visualTier: "editorial",
+  description:
+    "Connected icon-node flow showing 3 to 5 linked cause-and-effect steps from trigger to outcome. Keep each step title and outcome concise.",
   props: z.object({
     title: z.string(),
     steps: z.array(causeStepSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const quoteCardSpec = {
   name: "QuoteCard",
+  visualTier: "editorial",
   description: "Attributed primary-source quote or historical inscription.",
   props: z.object({
     quote: z.string(),
     speaker: z.string(),
     context: z.string().optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const mythSpec = {
   name: "Myth",
+  visualTier: "editorial",
   description:
     'Common wrong belief set against what the evidence shows. Required as the closing Beat visual when mode is "record". Optional verdict is "false", "mostly-false", "partial", or "disputed".',
   props: z.object({
@@ -300,10 +309,11 @@ const mythSpec = {
     source: z.string().optional(),
     verdict: z.enum(["false", "mostly-false", "partial", "disputed"]).optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const splitBarSpec = {
   name: "SplitBar",
+  visualTier: "graphic",
   description:
     "Proportional stacked bar showing how a whole divides into 2 to 5 parts (survived vs lost, shares, demographics, seats, or budgets). Pass positive numeric values and optional displayValue.",
   props: z.object({
@@ -311,21 +321,59 @@ const splitBarSpec = {
     unit: z.string().optional(),
     segments: z.array(splitSegmentSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const seriesChartSpec = {
   name: "SeriesChart",
+  visualTier: "graphic",
   description:
-    "Line chart showing how a quantity rose or fell across 3 or more historical points (population, territory, coinage purity, inflation, literacy, or casualties). Pass numeric values and a short unit.",
+    "Area chart showing how a quantity rose or fell across 3 or more historical points (population, territory, coinage purity, inflation, literacy, or casualties). Pass numeric values and a short unit.",
   props: z.object({
     title: z.string(),
     unit: z.string(),
     points: z.array(seriesPointSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
+
+const rankBarsSpec = {
+  name: "RankBars",
+  visualTier: "graphic",
+  description:
+    "Sorted horizontal bar chart comparing 3 to 6 ranked items (army sizes, empire areas, casualties, tonnage, wealth, or top lists) with optional icons and display values.",
+  props: z.object({
+    title: z.string(),
+    unit: z.string(),
+    items: z.array(rankItemSchema),
+  }),
+} satisfies LeafComponentSpec;
+
+const comparisonMatrixSpec = {
+  name: "ComparisonMatrix",
+  visualTier: "graphic",
+  description:
+    "Compact visual matrix comparing 2 to 4 columns across 3 to 6 criteria using icon labels and yes/no/partial/neutral indicators. Keep cell text to 1 to 3 words.",
+  props: z.object({
+    title: z.string(),
+    columns: z.array(z.string()),
+    rows: z.array(matrixRowSchema),
+  }),
+} satisfies LeafComponentSpec;
+
+const flowDiagramSpec = {
+  name: "FlowDiagram",
+  visualTier: "graphic",
+  description:
+    "Directional node-link diagram showing 3 to 6 nodes and weighted edges for trade webs, alliances, migrations, resource exchanges, or cultural transmission.",
+  props: z.object({
+    title: z.string(),
+    nodes: z.array(flowNodeSchema),
+    edges: z.array(flowEdgeSchema),
+  }),
+} satisfies LeafComponentSpec;
 
 const pictogramSpec = {
   name: "Pictogram",
+  visualTier: "graphic",
   description:
     "Isotype chart: rows of one repeated icon, each icon standing for the same count, so numbers of people, ships, soldiers, coins, or buildings read at a glance. 2 to 4 groups with positive values; the app picks how much one icon is worth.",
   props: z.object({
@@ -334,10 +382,11 @@ const pictogramSpec = {
     unit: z.string(),
     groups: z.array(pictogramGroupSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const territoryMapSpec = {
   name: "TerritoryMap",
+  visualTier: "graphic",
   description:
     "Historical map shading the land each realm held in one year, with borders from the Cliopatria atlas (3400 BC to 2024). Write each realm name as its English Wikipedia article title, such as Roman Empire or Mughal Empire. year is an integer, negative for BC; a realm can set its own year to show it at a second date. 1 to 4 realms.",
   props: z.object({
@@ -345,10 +394,11 @@ const territoryMapSpec = {
     year: z.number(),
     realms: z.array(realmSchema),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const imageCardSpec = {
   name: "ImageCard",
+  visualTier: "graphic",
   description:
     "Real historical photograph, painting, sculpture, manuscript, or landmark resolved from Wikipedia. Pass a concise Wikipedia article title or search phrase in query; never pass a URL.",
   props: z.object({
@@ -357,10 +407,11 @@ const imageCardSpec = {
     caption: z.string().optional(),
     credit: z.string().optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const imagePairSpec = {
   name: "ImagePair",
+  visualTier: "graphic",
   description:
     "Two real historical images side by side (stacking on phones) to compare two people, artifacts, buildings, or places visually. Pass concise Wikipedia article titles in leftQuery and rightQuery; never pass URLs.",
   props: z.object({
@@ -372,7 +423,7 @@ const imagePairSpec = {
     leftCaption: z.string().optional(),
     rightCaption: z.string().optional(),
   }),
-} satisfies ComponentSpec;
+} satisfies LeafComponentSpec;
 
 const stubRenderer = (): null => null;
 
@@ -392,6 +443,9 @@ const splitBarDef = defineComponent({ ...splitBarSpec, component: stubRenderer }
 const seriesChartDef = defineComponent({ ...seriesChartSpec, component: stubRenderer });
 const pictogramDef = defineComponent({ ...pictogramSpec, component: stubRenderer });
 const territoryMapDef = defineComponent({ ...territoryMapSpec, component: stubRenderer });
+const rankBarsDef = defineComponent({ ...rankBarsSpec, component: stubRenderer });
+const comparisonMatrixDef = defineComponent({ ...comparisonMatrixSpec, component: stubRenderer });
+const flowDiagramDef = defineComponent({ ...flowDiagramSpec, component: stubRenderer });
 const imageCardDef = defineComponent({ ...imageCardSpec, component: stubRenderer });
 const imagePairDef = defineComponent({ ...imagePairSpec, component: stubRenderer });
 
@@ -412,6 +466,9 @@ const leafDefinitions = [
   splitBarDef,
   seriesChartDef,
   pictogramDef,
+  rankBarsDef,
+  comparisonMatrixDef,
+  flowDiagramDef,
   imageCardDef,
   imagePairDef,
 ];
@@ -433,6 +490,9 @@ const blockRefs = z.union([
   splitBarDef.ref,
   seriesChartDef.ref,
   pictogramDef.ref,
+  rankBarsDef.ref,
+  comparisonMatrixDef.ref,
+  flowDiagramDef.ref,
   imageCardDef.ref,
   imagePairDef.ref,
 ]);
@@ -440,10 +500,11 @@ const blockRefs = z.union([
 const beatSpec = {
   name: "Beat",
   description:
-    "Visual-first beat pairing one leaf visual (required outside plain mode) with a crisp 1 to 2 sentence caption underneath (each sentence longer than 3 words).",
+    "Visual-first beat pairing an optional short narrative heading above the visual (6 to 12 words connecting the story from the previous beat) with one leaf visual (required outside plain mode) and a crisp 1 to 2 sentence caption underneath (each sentence longer than 3 words).",
   props: z.object({
     text: z.string(),
     visual: blockRefs.optional(),
+    heading: z.string().optional(),
   }),
 } satisfies ComponentSpec;
 
@@ -502,6 +563,9 @@ export const componentMetadata: {
   readonly SplitBar: typeof splitBarSpec;
   readonly SeriesChart: typeof seriesChartSpec;
   readonly Pictogram: typeof pictogramSpec;
+  readonly RankBars: typeof rankBarsSpec;
+  readonly ComparisonMatrix: typeof comparisonMatrixSpec;
+  readonly FlowDiagram: typeof flowDiagramSpec;
   readonly ImageCard: typeof imageCardSpec;
   readonly ImagePair: typeof imagePairSpec;
 } = {
@@ -524,18 +588,37 @@ export const componentMetadata: {
   SplitBar: splitBarSpec,
   SeriesChart: seriesChartSpec,
   Pictogram: pictogramSpec,
+  RankBars: rankBarsSpec,
+  ComparisonMatrix: comparisonMatrixSpec,
+  FlowDiagram: flowDiagramSpec,
   ImageCard: imageCardSpec,
   ImagePair: imagePairSpec,
 };
 
-/** Visuals that are boxes of words rather than pictures. An answer opens on a picture and uses at most one of these. */
-export const wordCards: readonly (keyof typeof componentMetadata)[] = [
-  "StatGrid",
-  "ThenVsNow",
-  "CauseChain",
-  "QuoteCard",
-  "Myth",
-];
+/** Tier lookup for every registered leaf visual component. */
+export const visualTierByName: Readonly<Record<string, VisualTier>> = {
+  RouteMap: routeMapSpec.visualTier,
+  WorldPin: worldPinSpec.visualTier,
+  TerritoryMap: territoryMapSpec.visualTier,
+  Timeline: timelineSpec.visualTier,
+  PeriodZoom: periodZoomSpec.visualTier,
+  Lifespans: lifespansSpec.visualTier,
+  ScaleCompare: scaleCompareSpec.visualTier,
+  ThenVsNow: thenVsNowSpec.visualTier,
+  StatGrid: statGridSpec.visualTier,
+  Succession: successionSpec.visualTier,
+  CauseChain: causeChainSpec.visualTier,
+  QuoteCard: quoteCardSpec.visualTier,
+  Myth: mythSpec.visualTier,
+  SplitBar: splitBarSpec.visualTier,
+  SeriesChart: seriesChartSpec.visualTier,
+  Pictogram: pictogramSpec.visualTier,
+  RankBars: rankBarsSpec.visualTier,
+  ComparisonMatrix: comparisonMatrixSpec.visualTier,
+  FlowDiagram: flowDiagramSpec.visualTier,
+  ImageCard: imageCardSpec.visualTier,
+  ImagePair: imagePairSpec.visualTier,
+};
 
 /** Server-safe OpenUI library used to generate the agent's prompt and to parse its answers. */
 export const serverSpecLibrary: Library<() => null, never> = createLibrary({

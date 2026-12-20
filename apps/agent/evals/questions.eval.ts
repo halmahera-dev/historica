@@ -2,7 +2,7 @@ import { defineEval } from "eve/evals";
 import { equals, satisfies } from "eve/evals/expect";
 
 import { beatVisuals, validateOpenUI } from "@workspace/answer/program";
-import { wordCards } from "@workspace/answer/spec";
+import { visualTierByName } from "@workspace/answer/spec";
 
 interface QuestionCase {
   readonly kind: string;
@@ -10,10 +10,12 @@ interface QuestionCase {
   readonly isPlain?: boolean;
 }
 
-const wordCardNames = new Set<string>(wordCards);
+function countGraphicVisuals(visuals: readonly string[]): number {
+  return visuals.filter((name) => visualTierByName[name] === "graphic").length;
+}
 
-function countWordCards(visuals: readonly string[]): number {
-  return visuals.filter((name) => wordCardNames.has(name)).length;
+function countEditorialVisuals(visuals: readonly string[]): number {
+  return visuals.filter((name) => visualTierByName[name] === "editorial").length;
 }
 
 const cases: readonly QuestionCase[] = [
@@ -70,15 +72,15 @@ export default cases.map(({ kind, ask, isPlain = false }) =>
       t.check(
         visuals,
         satisfies<readonly string[]>(
-          ([opening]) => opening === undefined || !wordCardNames.has(opening),
-          "opens on a picture",
+          (names) => isPlain || countGraphicVisuals(names) >= 2,
+          "at least two graphic visuals",
         ),
       ).soft();
       t.check(
         visuals,
         satisfies<readonly string[]>(
-          (names) => countWordCards(names) <= 1,
-          "at most one word card",
+          (names) => countEditorialVisuals(names) <= 1,
+          "at most one editorial card",
         ),
       ).soft();
       t.check(errors, equals([])).soft();

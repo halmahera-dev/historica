@@ -4,12 +4,12 @@ import type { ReactNode } from "react";
 
 import { useState } from "react";
 
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
+import { SpanRangeChart } from "@workspace/ui/components/historical-charts";
 import { cn } from "@workspace/ui/lib/utils";
 
-import type { IconName } from "@workspace/answer/spec";
-
-import { HistoryIcon, readIcon } from "./icons";
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import { usePlayback, useView } from "./playback";
 import {
   DetailBar,
@@ -20,7 +20,6 @@ import {
   readBoolean,
   readNumber,
   readText,
-  staggerClass,
 } from "./shared";
 
 type DateCertainty = "exact" | "approx" | "disputed";
@@ -31,7 +30,7 @@ interface TimelineEvent {
   readonly detail?: string;
   readonly highlight: boolean;
   readonly certainty: DateCertainty;
-  readonly icon?: IconName;
+  readonly icon?: HistoricalIconId;
 }
 
 interface LifespanItem {
@@ -65,7 +64,7 @@ function parseTimelineEvent(raw: unknown): TimelineEvent | null {
     detail: readText(raw["detail"]),
     highlight: readBoolean(raw["highlight"]),
     certainty: parseCertainty(raw["certainty"]),
-    icon: readIcon(raw["icon"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
 }
 
@@ -185,7 +184,7 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
                 >
                   <circle cx={x} cy={trackY} r={14} fill="transparent" />
                   {event.icon ? (
-                    <HistoryIcon
+                    <HistoricalIcon
                       name={event.icon}
                       size={18}
                       x={x - 9}
@@ -262,18 +261,17 @@ export function TimelineView({ props }: { readonly props: Record<string, unknown
                 {event.label}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
                   {event.icon ? (
-                    <HistoryIcon
+                    <HistoricalIcon
                       name={event.icon}
-                      size={14}
-                      className={cn(
-                        "shrink-0",
-                        active || event.highlight ? "text-brand-text" : "text-muted-foreground",
-                      )}
+                      size={13}
+                      className={
+                        active || event.highlight ? "text-brand-text" : "text-muted-foreground"
+                      }
                     />
                   ) : null}
-                  {event.title}
+                  <span>{event.title}</span>
                 </span>
                 {event.detail ? (
                   <span className="type-caption text-muted-foreground">{event.detail}</span>
@@ -305,9 +303,7 @@ export function LifespansView({ props }: { readonly props: Record<string, unknow
 
   const rawMin = Math.min(...spans.map((span) => span.start));
   const rawMax = Math.max(...spans.map((span) => span.end));
-  const totalRange = Math.max(1, rawMax - rawMin);
   const overlap = computeOverlap(spans);
-  const toPercent = (year: number): number => ((year - rawMin) / totalRange) * 100;
 
   const overlapYears = overlap ? Math.round(overlap.end - overlap.start) : 0;
   const highlightedIndex = spans.findIndex((span) => span.highlight);
@@ -326,6 +322,18 @@ export function LifespansView({ props }: { readonly props: Record<string, unknow
     ? `${formatYear(activeSpan.start)} - ${formatYear(activeSpan.end)}`
     : undefined;
 
+  const chartSpans = spans.map((span) => {
+    const range: readonly [number, number] = [span.start, span.end];
+    return {
+      name: span.name,
+      start: span.start,
+      end: span.end,
+      range,
+      highlight: span.highlight,
+      certainty: span.certainty,
+    };
+  });
+
   return (
     <VisualPanel
       title={title}
@@ -337,109 +345,17 @@ export function LifespansView({ props }: { readonly props: Record<string, unknow
       }
     >
       <div className="flex flex-col gap-2 rounded-3xl bg-accent p-3.5">
-        <div className="flex flex-col gap-2">
-          {spans.map((span, index) => {
-            const left = toPercent(span.start) * 4;
-            const width = Math.max(8, (toPercent(span.end) - toPercent(span.start)) * 4);
-            const overlapLeft = overlap ? toPercent(overlap.start) * 4 : 0;
-            const overlapWidth = overlap
-              ? Math.max(4, (toPercent(overlap.end) - toPercent(overlap.start)) * 4)
-              : 0;
-            const active = index === activeIndex;
-            const accented = active || span.highlight;
-            return (
-              <button
-                key={`${span.name}-${index}`}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSelectedIndex(index)}
-                onMouseEnter={() => setSelectedIndex(index)}
-                onFocus={() => setSelectedIndex(index)}
-                className="flex pressable flex-col gap-1 rounded-xl px-1.5 py-1 text-left transition-colors outline-none hover:bg-card/50 focus-visible:ring-3 focus-visible:ring-ring/40 sm:flex-row sm:items-center sm:gap-3"
-              >
-                <span
-                  className={cn(
-                    "truncate text-xs font-medium sm:w-36 sm:shrink-0",
-                    accented ? "text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {span.name}
-                </span>
-                <svg
-                  viewBox="0 0 400 16"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                  className="h-4 w-full sm:flex-1"
-                >
-                  {span.certainty === "approx" ? (
-                    <defs>
-                      <linearGradient id={`fuzzy-${index}`} x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="currentColor" stopOpacity="0.15" />
-                        <stop offset="18%" stopColor="currentColor" stopOpacity="1" />
-                        <stop offset="82%" stopColor="currentColor" stopOpacity="1" />
-                        <stop offset="100%" stopColor="currentColor" stopOpacity="0.15" />
-                      </linearGradient>
-                    </defs>
-                  ) : null}
-                  <rect
-                    x={0}
-                    y={3}
-                    width={400}
-                    height={10}
-                    rx={5}
-                    fill="currentColor"
-                    opacity="0.08"
-                    className="text-foreground"
-                  />
-                  {overlap ? (
-                    <rect
-                      x={overlapLeft}
-                      y={0}
-                      width={overlapWidth}
-                      height={16}
-                      rx={3}
-                      fill="currentColor"
-                      opacity="0.14"
-                      className="text-brand-text"
-                    />
-                  ) : null}
-                  <rect
-                    x={left}
-                    y={2}
-                    width={width}
-                    height={12}
-                    rx={6}
-                    fill={
-                      span.certainty === "approx"
-                        ? `url(#fuzzy-${index})`
-                        : span.certainty === "disputed"
-                          ? "none"
-                          : "currentColor"
-                    }
-                    stroke={span.certainty === "disputed" ? "currentColor" : undefined}
-                    strokeWidth={span.certainty === "disputed" ? 2 : undefined}
-                    strokeDasharray={span.certainty === "disputed" ? "6 4" : undefined}
-                    opacity={accented ? 0.92 : 0.48}
-                    className={cn(
-                      "bar-wipe",
-                      staggerClass(index),
-                      accented ? "text-brand-text" : "text-chart-2",
-                    )}
-                  />
-                </svg>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex pt-1 sm:gap-3">
-          <div className="hidden sm:block sm:w-36 sm:shrink-0" />
-          <div className="flex flex-1 items-baseline justify-between gap-2 px-1.5 text-xs text-muted-foreground tabular-nums">
-            <span>{formatYear(rawMin)}</span>
-            <span className="opacity-75">{unit ?? formatYear((rawMin + rawMax) / 2)}</span>
-            <span>{formatYear(rawMax)}</span>
-          </div>
-        </div>
+        <SpanRangeChart
+          spans={chartSpans}
+          domain={[rawMin, rawMax]}
+          overlap={overlap}
+          activeIndex={activeIndex}
+          formatYear={formatYear}
+          onSelect={setSelectedIndex}
+        />
+        {unit ? (
+          <div className="flex justify-end px-1 text-xs text-muted-foreground">{unit}</div>
+        ) : null}
       </div>
 
       {activeSpan ? (
@@ -556,18 +472,17 @@ export function PeriodZoomView({ props }: { readonly props: Record<string, unkno
                 {event.label}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
                   {event.icon ? (
-                    <HistoryIcon
+                    <HistoricalIcon
                       name={event.icon}
-                      size={14}
-                      className={cn(
-                        "shrink-0",
-                        active || event.highlight ? "text-brand-text" : "text-muted-foreground",
-                      )}
+                      size={13}
+                      className={
+                        active || event.highlight ? "text-brand-text" : "text-muted-foreground"
+                      }
                     />
                   ) : null}
-                  {event.title}
+                  <span>{event.title}</span>
                 </span>
                 {event.detail ? (
                   <span className="type-caption text-muted-foreground">{event.detail}</span>

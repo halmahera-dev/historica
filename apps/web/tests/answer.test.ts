@@ -10,7 +10,6 @@ import {
   projectLonLat,
 } from "@/features/answer/components/world-svg";
 import { examplePrograms } from "@workspace/answer/examples";
-import { wordCards } from "@workspace/answer/spec";
 import {
   answerTitle,
   beatVisuals,
@@ -56,13 +55,26 @@ describe("openui gate", () => {
       `Myth("Rome fell in a single night.", "Western imperial power frayed over more than a century.", "Late Roman chronicles", "false")`,
       `SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
       `SeriesChart("Denarius silver content", "% silver", [{ label: "64 AD", value: 93.5 }, { label: "194 AD", value: 50, highlight: true }, { label: "270 AD", value: 5, highlight: true }])`,
+      `RankBars("Ancient cities", "residents", [{ name: "Rome", value: 1000000, icon: "colosseum", highlight: true }, { name: "Alexandria", value: 400000 }])`,
+      `ComparisonMatrix("Athens vs Sparta", ["Athens", "Sparta"], [{ label: "Navy", icon: "sailboat", cells: [{ text: "Strong", state: "yes" }, { text: "Weak", state: "no" }] }])`,
+      `FlowDiagram("Trade flow", [{ id: "a", label: "East", icon: "temple" }, { id: "b", label: "West", icon: "colosseum" }], [{ from: "a", to: "b", label: "Silk", weight: 2 }])`,
+      `StatGrid([{ label: "Ships", value: "5", icon: "ship" }])`,
       `ImageCard("RMS Titanic", "RMS Titanic", "Southampton, 1912", "Wikimedia Commons")`,
       `ImagePair("Two ancient sites", "Pompeii", "Pompeii", "Great Pyramid", "Great Pyramid of Giza")`,
       `Pictogram("Crew home", "people", "men", [{ label: "Set out", value: 270 }, { label: "Came home", value: 18, highlight: true }])`,
       `TerritoryMap("Rome in 117", 117, [{ name: "Roman Empire", highlight: true }])`,
     ];
+    const editorialVisuals = new Set([
+      "Timeline",
+      "ThenVsNow",
+      "StatGrid",
+      "Succession",
+      "CauseChain",
+      "QuoteCard",
+      "Myth",
+    ]);
     for (const visual of visuals) {
-      const isWordCard = wordCards.some((name) => visual.startsWith(`${name}(`));
+      const name = visual.slice(0, visual.indexOf("("));
       const withVisual = storyProgram
         .replace(
           `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
@@ -70,41 +82,12 @@ describe("openui gate", () => {
         )
         .replace(
           `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
-          isWordCard
-            ? `stats = Timeline("Voyage", [{ label: "1519", title: "Fleet leaves" }])`
+          editorialVisuals.has(name)
+            ? `stats = ScaleCompare("Fleet", "ships", [{ name: "Out", value: 5, silhouette: "ship" }, { name: "Back", value: 1, silhouette: "ship", highlight: true }])`
             : `stats = StatGrid([{ label: "Ships", value: "5", sublabel: "1 returned", highlight: true }])`,
         );
       expect(validateOpenUI(withVisual).errors).toEqual([]);
     }
-  });
-
-  it("flags an answer that opens on a word card, but still draws it", () => {
-    const wordsFirst = storyProgram
-      .replace(
-        `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", voyage)`,
-        `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
-      )
-      .replace(
-        `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
-        `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", voyage)`,
-      );
-    const result = validateOpenUI(wordsFirst);
-    expect(result).toMatchObject({ valid: false, drawable: true });
-    expect(result.errors).toEqual([
-      "The opening visual StatGrid is a word card. Open with a map, chart, timeline, or image.",
-    ]);
-  });
-
-  it("flags more than one word card in an answer", () => {
-    const twoWordCards = storyProgram.replace(
-      `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
-      `outcome = CauseChain("Why so few came home", [{ title: "Scurvy", year: "1520", outcome: "Crews shrink" }])`,
-    );
-    const result = validateOpenUI(twoWordCards);
-    expect(result).toMatchObject({ valid: false, drawable: true });
-    expect(result.errors).toEqual([
-      "Use at most one word card per Spread, found StatGrid and CauseChain. Swap one for a map, chart, timeline, or image.",
-    ]);
   });
 
   it("lists each Beat's visual in order", () => {
@@ -125,6 +108,26 @@ describe("openui gate", () => {
     expect(validateOpenUI(missingVisual).drawable).toBe(true);
   });
 
+  it("accepts a short narrative heading on Beat and rejects long or excited ones", () => {
+    const withHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "Blocking the east forced a three-year detour west")`,
+    );
+    expect(validateOpenUI(withHeading).errors).toEqual([]);
+
+    const excitedHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "A daring race across the ocean!")`,
+    );
+    expect(validateOpenUI(excitedHeading).valid).toBe(false);
+
+    const longHeading = storyProgram.replace(
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats)`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", stats, "Because Portugal held every eastern port along Africa the fleet had to gamble on crossing an unknown ocean west")`,
+    );
+    expect(validateOpenUI(longHeading).valid).toBe(false);
+  });
+
   it("rejects duplicate visual component types in one Spread", () => {
     const duplicateVisual = storyProgram.replace(
       `outcome = SplitBar("Crew fate", "men", [{ label: "Lost", value: 252, highlight: true }, { label: "Returned", value: 18 }])`,
@@ -134,6 +137,22 @@ describe("openui gate", () => {
     expect(result.valid).toBe(false);
     expect(result.drawable).toBe(true);
     expect(result.errors.some((error) => error.includes("Do not repeat StatGrid"))).toBe(true);
+  });
+
+  it("rejects a Spread with fewer than 2 graphic visuals", () => {
+    const boxHeavy = [
+      `root = Spread("Magellan's fleet went west around the world", "story", opening, middle, closing, "1519 - 1522")`,
+      `opening = Beat("Five ships left Seville in 1519, and only one returned three years later.", stats)`,
+      `stats = StatGrid([{ label: "Ships", value: "5" }])`,
+      `middle = Beat("Spain sailed west to avoid Portuguese waters and entered the Pacific in 1520.", contrast)`,
+      `contrast = ThenVsNow("Fleet size", "1519", "5 ships", "1522", "1 ship")`,
+      `closing = Beat("Magellan died halfway in 1521, so Juan Sebastian Elcano brought the last ship home.", outcome)`,
+      `outcome = CauseChain("Why they survived", [{ title: "Elcano took command", year: "1521" }])`,
+    ].join("\n");
+    const result = validateOpenUI(boxHeavy);
+    expect(result.valid).toBe(false);
+    expect(result.drawable).toBe(true);
+    expect(result.errors.some((error) => error.includes("at least 2 graphic visuals"))).toBe(true);
   });
 
   it("rejects a reply missing a beat", () => {

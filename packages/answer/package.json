@@ -6,7 +6,8 @@
   "exports": {
     "./spec": "./src/spec.ts",
     "./program": "./src/program.ts",
-    "./examples": "./src/examples.ts"
+    "./examples": "./src/examples.ts",
+    "./icons": "./src/icons.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

@@ -4,12 +4,12 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { useState } from "react";
 
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
+import { ProportionalBarChart, RankBarChart } from "@workspace/ui/components/historical-charts";
 import { cn } from "@workspace/ui/lib/utils";
 
-import type { IconName } from "@workspace/answer/spec";
-
-import { HistoryIcon, readIcon } from "./icons";
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import { useView } from "./playback";
 import {
   DetailBar,
@@ -38,7 +38,16 @@ interface StatItem {
   readonly value: string;
   readonly sublabel?: string;
   readonly highlight: boolean;
-  readonly icon?: IconName;
+  readonly icon?: HistoricalIconId;
+}
+
+interface RankItem {
+  readonly name: string;
+  readonly value: number;
+  readonly displayValue?: string;
+  readonly note?: string;
+  readonly icon?: HistoricalIconId;
+  readonly highlight: boolean;
 }
 
 interface SplitSegment {
@@ -48,6 +57,14 @@ interface SplitSegment {
   readonly note?: string;
   readonly highlight: boolean;
 }
+
+const segmentCssVars = [
+  "var(--brand)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+] as const;
 
 const segmentColors = ["bg-brand", "bg-chart-2", "bg-chart-3", "bg-chart-4", "bg-chart-5"] as const;
 
@@ -116,8 +133,45 @@ function parseStatItem(raw: unknown): StatItem | null {
     value,
     sublabel: readText(raw["sublabel"]),
     highlight: readBoolean(raw["highlight"]),
-    icon: readIcon(raw["icon"]),
+    icon: readHistoricalIcon(raw["icon"]),
   };
+}
+
+function parseRankItem(raw: unknown): RankItem | null {
+  if (!isRecord(raw)) {
+    return null;
+  }
+  const name = readText(raw["name"]);
+  const value = readNumber(raw["value"]);
+  if (!name || value === undefined || value <= 0) {
+    return null;
+  }
+  return {
+    name,
+    value,
+    displayValue: readText(raw["displayValue"]),
+    note: readText(raw["note"]),
+    icon: readHistoricalIcon(raw["icon"]),
+    highlight: readBoolean(raw["highlight"]),
+  };
+}
+
+function extractApproxNumber(value: string): number | null {
+  const match = value
+    .replaceAll(",", "")
+    .match(/(\d+(?:\.\d+)?)\s*(billion|million|thousand|b|m|k)?/i);
+  if (!match || !match[1]) {
+    return null;
+  }
+  const base = Number(match[1]);
+  if (!Number.isFinite(base) || base <= 0) {
+    return null;
+  }
+  const suffix = (match[2] ?? "").toLowerCase();
+  if (suffix === "billion" || suffix === "b") return base * 1_000_000_000;
+  if (suffix === "million" || suffix === "m") return base * 1_000_000;
+  if (suffix === "thousand" || suffix === "k") return base * 1_000;
+  return base;
 }
 
 function formatMetric(item: ScaleItem, unit: string): string {
@@ -477,22 +531,76 @@ export function ThenVsNowView({ props }: { readonly props: Record<string, unknow
   const nowValue = readText(props["nowValue"]) ?? "";
   const thenDetail = readText(props["thenDetail"]);
   const nowDetail = readText(props["nowDetail"]);
+  const thenIcon = readHistoricalIcon(props["thenIcon"]);
+  const nowIcon = readHistoricalIcon(props["nowIcon"]);
+
+  const thenNum = extractApproxNumber(thenValue);
+  const nowNum = extractApproxNumber(nowValue);
+  const hasRatio = thenNum !== null && nowNum !== null && thenNum > 0 && nowNum > 0;
+  const maxNum = hasRatio ? Math.max(thenNum, nowNum) : 1;
+  const changePct = hasRatio ? Math.round(((nowNum - thenNum) / thenNum) * 100) : null;
+  const deltaText =
+    changePct === null
+      ? undefined
+      : changePct === 0
+        ? "No change"
+        : `${changePct > 0 ? "+" : ""}${changePct}%`;
+
+  const thenBarStyle: CSSProperties & { readonly "--bar-w": string } = {
+    "--bar-w": `${Math.max(6, Math.round(((thenNum ?? 0) / maxNum) * 100))}%`,
+  };
+  const nowBarStyle: CSSProperties & { readonly "--bar-w": string } = {
+    "--bar-w": `${Math.max(6, Math.round(((nowNum ?? 0) / maxNum) * 100))}%`,
+  };
 
   return (
-    <VisualPanel title={title}>
+    <VisualPanel
+      title={title}
+      action={
+        deltaText ? (
+          <Badge variant={changePct !== null && changePct < 0 ? "destructive" : "brand"}>
+            <span className="tabular-nums">{deltaText}</span>
+          </Badge>
+        ) : null
+      }
+    >
       <div className="grid grid-cols-1 divide-y divide-border overflow-hidden rounded-3xl bg-surface-raised sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-        <div className="flex flex-col gap-1.5 p-4">
-          <Badge variant="secondary">{thenLabel}</Badge>
-          <p className="mt-1 text-xl font-medium tracking-tight text-foreground tabular-nums">
+        <div className="flex flex-col gap-2 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant="secondary">{thenLabel}</Badge>
+            {thenIcon ? (
+              <span className="inline-flex size-7 items-center justify-center rounded-xl bg-accent text-muted-foreground">
+                <HistoricalIcon name={thenIcon} size={14} />
+              </span>
+            ) : null}
+          </div>
+          <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
             {thenValue}
           </p>
+          {hasRatio ? (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-accent">
+              <div className="h-full w-(--bar-w) rounded-full bg-chart-2" style={thenBarStyle} />
+            </div>
+          ) : null}
           {thenDetail ? <p className="type-caption text-muted-foreground">{thenDetail}</p> : null}
         </div>
-        <div className="flex flex-col gap-1.5 p-4">
-          <Badge variant="brand">{nowLabel}</Badge>
-          <p className="mt-1 text-xl font-medium tracking-tight text-foreground tabular-nums">
+        <div className="flex flex-col gap-2 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <Badge variant="brand">{nowLabel}</Badge>
+            {nowIcon ? (
+              <span className="inline-flex size-7 items-center justify-center rounded-xl bg-brand/12 text-brand-text">
+                <HistoricalIcon name={nowIcon} size={14} />
+              </span>
+            ) : null}
+          </div>
+          <p className="text-xl font-medium tracking-tight text-foreground tabular-nums">
             {nowValue}
           </p>
+          {hasRatio ? (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-accent">
+              <div className="h-full w-(--bar-w) rounded-full bg-brand" style={nowBarStyle} />
+            </div>
+          ) : null}
           {nowDetail ? <p className="type-caption text-muted-foreground">{nowDetail}</p> : null}
         </div>
       </div>
@@ -533,6 +641,16 @@ export function SplitBarView({ props }: { readonly props: Record<string, unknown
   };
   const pct = (value: number): number => (total > 0 ? Math.round((value / total) * 100) : 0);
 
+  const chartSegments = segments.map((segment, index) => ({
+    key: `seg-${index}`,
+    label: segment.label,
+    value: segment.value,
+    color: segment.highlight
+      ? "var(--brand)"
+      : (segmentCssVars[index % segmentCssVars.length] ?? "var(--chart-2)"),
+    highlight: segment.highlight,
+  }));
+
   return (
     <VisualPanel
       title={title}
@@ -545,34 +663,12 @@ export function SplitBarView({ props }: { readonly props: Record<string, unknown
         </Badge>
       }
     >
-      <div className="flex h-10 w-full gap-1 overflow-hidden rounded-2xl bg-accent p-1">
-        {segments.map((segment, index) => {
-          const width = total > 0 ? (segment.value / total) * 100 : 0;
-          const isActive = index === activeIndex;
-          const color = segment.highlight
-            ? "bg-brand"
-            : (segmentColors[index % segmentColors.length] ?? "bg-chart-2");
-          const segmentStyle: CSSProperties & { readonly "--split-w": string } = {
-            "--split-w": `${Math.max(4, width)}%`,
-          };
-          return (
-            <button
-              key={`${segment.label}-${index}`}
-              type="button"
-              aria-pressed={isActive}
-              aria-label={`${segment.label}: ${formatSegmentValue(segment)} (${pct(segment.value)}%)`}
-              onClick={() => setSelectedIndex(index)}
-              onMouseEnter={() => setSelectedIndex(index)}
-              onFocus={() => setSelectedIndex(index)}
-              style={segmentStyle}
-              className={cn(
-                "h-full w-(--split-w) pressable rounded-xl transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                color,
-                isActive ? "opacity-100" : "opacity-60 hover:opacity-90",
-              )}
-            />
-          );
-        })}
+      <div className="rounded-3xl bg-accent px-3 py-2">
+        <ProportionalBarChart
+          segments={chartSegments}
+          activeIndex={activeIndex}
+          onSelect={setSelectedIndex}
+        />
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -616,6 +712,103 @@ export function SplitBarView({ props }: { readonly props: Record<string, unknown
   );
 }
 
+/** Sorted horizontal bar chart comparing ranked historical quantities. */
+export function RankBarsView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
+  const title = readText(props["title"]);
+  const unit = readText(props["unit"]) ?? "";
+  const rawItems = readArray(props["items"], parseRankItem);
+  const items = [...rawItems].toSorted((a, b) => b.value - a.value).slice(0, 6);
+  const view = useView();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  if (items.length === 0) {
+    return (
+      <VisualPanel title={title}>
+        <div className="h-32 rounded-2xl bg-accent" />
+      </VisualPanel>
+    );
+  }
+
+  const defaultIndex = Math.max(
+    0,
+    items.findIndex((item) => item.highlight),
+  );
+  const activeIndex =
+    selectedIndex !== null && selectedIndex < items.length ? selectedIndex : defaultIndex;
+  const active = items[activeIndex];
+  const formatValue = (item: RankItem): string => {
+    if (item.displayValue) {
+      return item.displayValue;
+    }
+    const formatted = Number.isInteger(item.value)
+      ? item.value.toLocaleString("en-US")
+      : item.value.toFixed(1);
+    return unit ? `${formatted} ${unit}` : formatted;
+  };
+
+  const chartItems = items.map((item) => ({
+    name: item.name,
+    value: item.value,
+    displayValue: formatValue(item),
+    highlight: item.highlight,
+  }));
+
+  return (
+    <VisualPanel
+      title={title}
+      view={view}
+      action={
+        <Badge variant="secondary">
+          <span className="tabular-nums">{unit || `${items.length} ranked`}</span>
+        </Badge>
+      }
+    >
+      <div className="rounded-3xl bg-accent p-3">
+        <RankBarChart
+          items={chartItems}
+          unit={unit}
+          activeIndex={activeIndex}
+          onSelect={setSelectedIndex}
+        />
+      </div>
+
+      {active ? (
+        <DetailBar
+          eyebrow={`Rank ${activeIndex + 1}`}
+          title={active.name}
+          note={active.note}
+          meta={formatValue(active)}
+        />
+      ) : null}
+
+      <div className="flex flex-wrap gap-1.5">
+        {items.map((item, index) => {
+          const isActive = index === activeIndex;
+          return (
+            <button
+              key={`${item.name}-${index}`}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setSelectedIndex(index)}
+              onMouseEnter={() => setSelectedIndex(index)}
+              className={cn(
+                "inline-flex pressable items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                isActive || item.highlight
+                  ? "bg-brand/12 text-brand-text inset-ring-1 inset-ring-brand/24"
+                  : "bg-surface-raised text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {item.icon ? <HistoricalIcon name={item.icon} size={12} /> : null}
+              <span className="font-medium">{item.name}</span>
+              <span className="tabular-nums">{formatValue(item)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </VisualPanel>
+  );
+}
+
 /** Grid of 1 to 4 concise key figures for historical measurements, dates, or counts. */
 export function StatGridView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const stats = readArray(props["stats"], parseStatItem);
@@ -641,19 +834,21 @@ export function StatGridView({ props }: { readonly props: Record<string, unknown
             staggerClass(index),
           )}
         >
-          <span className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <span className="type-label text-muted-foreground">{stat.label}</span>
             {stat.icon ? (
               <span
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full",
-                  stat.highlight ? "bg-brand/12 text-brand-text" : "bg-accent text-foreground",
+                  "inline-flex size-6 shrink-0 items-center justify-center rounded-lg",
+                  stat.highlight
+                    ? "bg-brand/12 text-brand-text"
+                    : "bg-accent text-muted-foreground",
                 )}
               >
-                <HistoryIcon name={stat.icon} size={17} />
+                <HistoricalIcon name={stat.icon} size={13} />
               </span>
             ) : null}
-            <span className="type-label text-muted-foreground">{stat.label}</span>
-          </span>
+          </div>
           <span
             className={cn(
               "text-xl font-medium tracking-tight text-balance tabular-nums sm:text-2xl",

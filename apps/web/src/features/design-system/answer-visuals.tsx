@@ -10,11 +10,13 @@ import {
   TimelineView,
 } from "@/features/answer/components/chronology";
 import {
+  RankBarsView,
   ScaleCompareView,
   SplitBarView,
   StatGridView,
   ThenVsNowView,
 } from "@/features/answer/components/comparisons";
+import { ComparisonMatrixView, FlowDiagramView } from "@/features/answer/components/diagrams";
 import { ImageCardView, ImagePairView } from "@/features/answer/components/images";
 import { RouteMapView, WorldPinView } from "@/features/answer/components/maps";
 import {
@@ -35,13 +37,13 @@ function Column({ children }: { readonly children: ReactNode }): ReactNode {
   return <div className="w-full max-w-xl">{children}</div>;
 }
 
-/** Living showcase of all 21 OpenUI answer components using checkable historical examples. */
+/** Living showcase of all 24 OpenUI answer components using checkable historical examples. */
 export function AnswerVisuals(): ReactNode {
   return (
     <Section
       id="answers"
       title="Answer visuals"
-      note="The 21 OpenUI components drawn inside a max-w-xl column. Every card below uses checkable historical examples."
+      note="The 24 OpenUI components drawn inside a max-w-xl column with vintage CARTO maps, Cliopatria borders, and curated Hugeicons."
     >
       <Block
         name="Spread and Beat"
@@ -67,7 +69,7 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="RouteMap"
-        use="Interactive MapLibre GL map (CARTO light/dark tiles, SVG fallback) that plays leg by leg, scaling stroke width when stops include a numeric value."
+        use="Vintage CARTO MapLibre GL map with leg-by-leg playback, Minard-style line widths, Wikidata coordinates, and curated stop icons."
       >
         <Column>
           <RouteMapView
@@ -83,6 +85,7 @@ export function AnswerVisuals(): ReactNode {
                   year: "1519",
                   detail: "Five ships depart down the Guadalquivir",
                   value: 5,
+                  icon: "ship",
                 },
                 {
                   name: "Strait of Magellan",
@@ -91,6 +94,7 @@ export function AnswerVisuals(): ReactNode {
                   year: "1520",
                   detail: "38 days through the southern channel",
                   value: 3,
+                  icon: "compass",
                 },
                 {
                   name: "Guam",
@@ -99,6 +103,7 @@ export function AnswerVisuals(): ReactNode {
                   year: "1521",
                   detail: "First landfall after 99 days across the Pacific",
                   value: 3,
+                  icon: "anchor",
                 },
                 {
                   name: "Cebu",
@@ -107,6 +112,7 @@ export function AnswerVisuals(): ReactNode {
                   year: "1521",
                   detail: "Magellan killed at Mactan",
                   value: 2,
+                  icon: "sword",
                 },
                 {
                   name: "Seville",
@@ -115,6 +121,7 @@ export function AnswerVisuals(): ReactNode {
                   year: "1522",
                   detail: "Victoria returns with 18 survivors",
                   value: 1,
+                  icon: "flag",
                 },
               ],
             }}
@@ -124,13 +131,13 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="WorldPin"
-        use="MapLibre GL locator map fitted to global or regional pins with an SVG fallback."
+        use="Vintage CARTO locator map fitted to global or regional pins with Wikidata coordinates and optional curated icons."
       >
         <div className="flex flex-col gap-5">
           <Column>
             <WorldPinView
               props={{
-                title: "Mediterranean powers, 3rd century BC",
+                title: "Mediterranean powers, 200 BC to 100 AD",
                 pins: [
                   {
                     name: "Carthage",
@@ -139,6 +146,7 @@ export function AnswerVisuals(): ReactNode {
                     era: "c. 814 - 146 BC",
                     note: "Phoenician trade city in modern Tunisia",
                     highlight: true,
+                    icon: "anchor",
                   },
                   {
                     name: "Rome",
@@ -146,6 +154,7 @@ export function AnswerVisuals(): ReactNode {
                     lon: 12.5,
                     era: "509 - 27 BC",
                     note: "Expanding rival republic across the sea",
+                    icon: "colosseum",
                   },
                   {
                     name: "Alexandria",
@@ -153,6 +162,7 @@ export function AnswerVisuals(): ReactNode {
                     lon: 29.92,
                     era: "Founded 331 BC",
                     note: "Ptolemaic capital and major port",
+                    icon: "lighthouse",
                   },
                 ],
               }}
@@ -169,6 +179,7 @@ export function AnswerVisuals(): ReactNode {
                     lon: 106.827,
                     era: "16 Aug 1945",
                     note: "Capital where Sukarno and Hatta awaited approval",
+                    icon: "city",
                   },
                   {
                     name: "Rengasdengklok House",
@@ -177,6 +188,7 @@ export function AnswerVisuals(): ReactNode {
                     era: "16 Aug 1945",
                     note: "Djiaw Kie Siong house where leaders stayed",
                     highlight: true,
+                    icon: "flag",
                   },
                 ],
               }}
@@ -215,7 +227,7 @@ export function AnswerVisuals(): ReactNode {
                 {
                   label: "Midday",
                   title: "Ash column rises",
-                  icon: "fire",
+                  icon: "flame",
                   detail: "Pliny's letters place the initial blast around noon",
                 },
                 {
@@ -227,13 +239,13 @@ export function AnswerVisuals(): ReactNode {
                 {
                   label: "Night",
                   title: "Roofs give way",
-                  icon: "home",
+                  icon: "city",
                   detail: "Heavy ash collapses buildings as many flee",
                 },
                 {
                   label: "Next morning",
                   title: "Pyroclastic surges hit",
-                  icon: "death",
+                  icon: "skull",
                   detail: "Clouds of hot gas bury the town",
                   highlight: true,
                 },
@@ -387,34 +399,161 @@ export function AnswerVisuals(): ReactNode {
         </div>
       </Block>
 
-      <Block name="ThenVsNow" use="Side-by-side contrast between an earlier and later state.">
+      <Block
+        name="RankBars"
+        use="Sorted horizontal Recharts bar chart comparing ranked historical quantities with optional icons."
+      >
+        <Column>
+          <RankBarsView
+            props={{
+              title: "Largest ancient Mediterranean cities, c. 100 AD",
+              unit: "residents",
+              items: [
+                {
+                  name: "Rome",
+                  value: 1000000,
+                  displayValue: "~1.0M",
+                  note: "Imperial capital fed by grain fleets",
+                  icon: "colosseum",
+                  highlight: true,
+                },
+                {
+                  name: "Alexandria",
+                  value: 400000,
+                  displayValue: "~400k",
+                  note: "Port, grain hub, and center of learning",
+                  icon: "lighthouse",
+                },
+                {
+                  name: "Antioch",
+                  value: 250000,
+                  displayValue: "~250k",
+                  note: "Eastern crossroads on the Orontes",
+                  icon: "city",
+                },
+                {
+                  name: "Carthage",
+                  value: 200000,
+                  displayValue: "~200k",
+                  note: "Rebuilt Roman colony in North Africa",
+                  icon: "anchor",
+                },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
+        name="ComparisonMatrix"
+        use="Compact visual matrix pairing icons and status glyphs to compare historical states or treaties."
+      >
+        <Column>
+          <ComparisonMatrixView
+            props={{
+              title: "Athens vs Sparta, c. 450 BC",
+              columns: ["Athens", "Sparta"],
+              rows: [
+                {
+                  label: "Navy",
+                  icon: "sailboat",
+                  cells: [
+                    { text: "Dominant fleet", state: "yes" },
+                    { text: "Small until 412 BC", state: "partial" },
+                  ],
+                },
+                {
+                  label: "Land army",
+                  icon: "shield",
+                  cells: [
+                    { text: "Citizen hoplites", state: "partial" },
+                    { text: "Full-time soldiers", state: "yes" },
+                  ],
+                },
+                {
+                  label: "City walls",
+                  icon: "fortress",
+                  cells: [
+                    { text: "Long Walls", state: "yes" },
+                    { text: "Unwalled", state: "no" },
+                  ],
+                },
+                {
+                  label: "Government",
+                  icon: "scale",
+                  cells: [
+                    { text: "Democracy", state: "neutral" },
+                    { text: "Dual monarchy", state: "neutral" },
+                  ],
+                },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block
+        name="FlowDiagram"
+        use="Interactive directional node-link diagram for trade webs, alliances, or cultural transmission."
+      >
+        <Column>
+          <FlowDiagramView
+            props={{
+              title: "Silk Road exchange network, c. 100 AD",
+              nodes: [
+                { id: "han", label: "Chang'an", icon: "temple", group: "origin", highlight: true },
+                { id: "kushan", label: "Bactria", icon: "mountain", group: "hub" },
+                { id: "parthia", label: "Ctesiphon", icon: "coins", group: "hub" },
+                {
+                  id: "rome",
+                  label: "Rome",
+                  icon: "colosseum",
+                  group: "destination",
+                  highlight: true,
+                },
+              ],
+              edges: [
+                { from: "han", to: "kushan", label: "Silk", weight: 3 },
+                { from: "kushan", to: "parthia", label: "Spices", weight: 2 },
+                { from: "parthia", to: "rome", label: "Silk & gems", weight: 3 },
+                { from: "rome", to: "parthia", label: "Silver", weight: 2 },
+                { from: "parthia", to: "han", label: "Glassware", weight: 1 },
+              ],
+            }}
+          />
+        </Column>
+      </Block>
+
+      <Block name="ThenVsNow" use="Side-by-side contrast with icons and proportional numeric bars.">
         <Column>
           <ThenVsNowView
             props={{
               title: "Estimated population of Rome",
               thenLabel: "c. 150 AD",
-              thenValue: "~1 million",
+              thenValue: "1 million",
+              thenIcon: "colosseum",
               thenDetail: "Grain imports from Egypt and North Africa fed the city.",
               nowLabel: "c. 500 AD",
-              nowValue: "~100,000",
+              nowValue: "100,000",
+              nowIcon: "fortress",
               nowDetail: "Lost provinces and broken aqueducts shrank urban life.",
             }}
           />
         </Column>
       </Block>
 
-      <Block name="StatGrid" use="One to four key figures for dates, counts, or dimensions.">
+      <Block name="StatGrid" use="One to four key figures with optional curated icons.">
         <Column>
           <StatGridView
             props={{
               stats: [
-                { label: "On board", value: "2,224", icon: "people" },
-                { label: "Died", value: "1,500", highlight: true, icon: "death" },
+                { label: "On board", value: "2,224", icon: "ship" },
+                { label: "Died", value: "1,500", highlight: true, icon: "skull" },
                 {
                   label: "Time to sink",
                   value: "2h 40m",
                   sublabel: "14-15 April 1912",
-                  icon: "ship",
+                  icon: "hourglass",
                 },
               ],
             }}
@@ -475,27 +614,47 @@ export function AnswerVisuals(): ReactNode {
 
       <Block
         name="Succession"
-        use="Branching ruler or dynasty tree with selectable nodes and playback."
+        use="Branching ruler or dynasty tree with icon badges, connector lines, and selectable nodes."
       >
         <Column>
           <SuccessionView
             props={{
               title: "Julio-Claudian emperors",
               nodes: [
-                { name: "Augustus", role: "First emperor", span: "27 BC - 14 AD", highlight: true },
-                { name: "Tiberius", role: "Stepson", span: "14 - 37 AD", parent: "Augustus" },
-                { name: "Caligula", role: "Grandnephew", span: "37 - 41 AD", parent: "Tiberius" },
+                {
+                  name: "Augustus",
+                  role: "First emperor",
+                  span: "27 BC - 14 AD",
+                  highlight: true,
+                  icon: "crown",
+                },
+                {
+                  name: "Tiberius",
+                  role: "Stepson",
+                  span: "14 - 37 AD",
+                  parent: "Augustus",
+                  icon: "shield",
+                },
+                {
+                  name: "Caligula",
+                  role: "Grandnephew",
+                  span: "37 - 41 AD",
+                  parent: "Tiberius",
+                  icon: "sword",
+                },
                 {
                   name: "Claudius",
                   role: "Uncle of Caligula",
                   span: "41 - 54 AD",
                   parent: "Augustus",
+                  icon: "scroll",
                 },
                 {
                   name: "Nero",
                   role: "Stepson of Claudius",
                   span: "54 - 68 AD",
                   parent: "Claudius",
+                  icon: "flame",
                 },
               ],
             }}
@@ -503,7 +662,10 @@ export function AnswerVisuals(): ReactNode {
         </Column>
       </Block>
 
-      <Block name="CauseChain" use="Three to five linked steps from trigger to outcome.">
+      <Block
+        name="CauseChain"
+        use="Connected icon-node flow showing three to five linked steps from trigger to outcome."
+      >
         <Column>
           <CauseChainView
             props={{
@@ -512,20 +674,20 @@ export function AnswerVisuals(): ReactNode {
                 {
                   title: "Old safety rules",
                   year: "1894",
-                  icon: "law",
                   outcome: "Tonnage brackets stopped growing at 10,000 tons.",
+                  icon: "contract",
                 },
                 {
                   title: "Ships grew far larger",
                   year: "1912",
-                  icon: "ship",
                   outcome: "Titanic weighed 46,328 tons but needed only 16 boats.",
+                  icon: "ship",
                 },
                 {
                   title: "Half-empty launches",
                   year: "15 Apr",
-                  icon: "water",
                   outcome: "Early boats left before passengers trusted the danger.",
+                  icon: "hourglass",
                 },
               ],
             }}

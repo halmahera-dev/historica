@@ -2,7 +2,7 @@ import type { LayerSpecification, StyleSpecification } from "maplibre-gl";
 
 import { describe, expect, it } from "vitest";
 
-import { readIcon } from "@/features/answer/components/icons";
+import { readHistoricalIcon } from "@/features/answer/components/icon-map";
 import { vintageStyle } from "@/features/answer/components/map-style";
 import { iconCount, pictogramUnit } from "@/features/answer/components/pictogram";
 import type { RealmFile } from "@/features/answer/territories";
@@ -45,10 +45,10 @@ const rome: RealmFile = {
 
 describe("history icons", () => {
   it("reads known icon names in any case and ignores the rest", () => {
-    expect(readIcon("ship")).toBe("ship");
-    expect(readIcon(" Army ")).toBe("army");
-    expect(readIcon("spaceship")).toBeUndefined();
-    expect(readIcon(3)).toBeUndefined();
+    expect(readHistoricalIcon("ship")).toBe("ship");
+    expect(readHistoricalIcon(" Crown ")).toBe("crown");
+    expect(readHistoricalIcon("spaceship")).toBeUndefined();
+    expect(readHistoricalIcon(3)).toBeUndefined();
   });
 });
 

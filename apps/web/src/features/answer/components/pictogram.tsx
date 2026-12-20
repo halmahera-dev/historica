@@ -4,11 +4,11 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { useState } from "react";
 
-import type { IconName } from "@workspace/answer/spec";
+import type { HistoricalIconId } from "@workspace/answer/icons";
 import { Badge } from "@workspace/ui/components/badge";
 import { cn } from "@workspace/ui/lib/utils";
 
-import { HistoryIcon, readIcon } from "./icons";
+import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import { useView } from "./playback";
 import {
   DetailBar,
@@ -39,7 +39,7 @@ const unitSteps = [1, 2, 5] as const;
 const mostIconsInRow = 20;
 const iconSize = 18;
 const smallestPart = 0.1;
-const fallbackIcon: IconName = "people";
+const fallbackIcon: HistoricalIconId = "people";
 
 function parseGroup(raw: unknown): PictogramGroup | null {
   if (!isRecord(raw)) {
@@ -95,7 +95,7 @@ function IconRow({
   count,
   tint,
 }: {
-  readonly icon: IconName;
+  readonly icon: HistoricalIconId;
   readonly count: IconCount;
   readonly tint: string;
 }): ReactNode {
@@ -105,11 +105,11 @@ function IconRow({
   return (
     <span aria-hidden className={cn("flex flex-wrap gap-0.5", tint)}>
       {Array.from({ length: count.whole }, (_, index) => (
-        <HistoryIcon key={index} name={icon} size={iconSize} />
+        <HistoricalIcon key={index} name={icon} size={iconSize} />
       ))}
       {count.part > 0 ? (
         <span style={partStyle} className="inline-flex w-(--part-w) overflow-hidden">
-          <HistoryIcon name={icon} size={iconSize} className="shrink-0" />
+          <HistoricalIcon name={icon} size={iconSize} className="shrink-0" />
         </span>
       ) : null}
     </span>
@@ -120,7 +120,7 @@ function IconRow({
 export function PictogramView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
   const unit = readText(props["unit"]) ?? "";
-  const icon = readIcon(props["icon"]) ?? fallbackIcon;
+  const icon = readHistoricalIcon(props["icon"]) ?? fallbackIcon;
   const groups = readArray(props["groups"], parseGroup);
   const view = useView();
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -149,7 +149,7 @@ export function PictogramView({ props }: { readonly props: Record<string, unknow
       action={
         <Badge variant="secondary">
           <span className="inline-flex items-center gap-1 tabular-nums">
-            <HistoryIcon name={icon} size={12} />
+            <HistoricalIcon name={icon} size={12} />
             {`= ${perIcon.toLocaleString("en-US")} ${unit}`.trim()}
           </span>
         </Badge>
