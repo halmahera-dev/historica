@@ -6,7 +6,7 @@ import {
   itemIdsByTitle,
   readPlaceTitles,
 } from "@/features/answer/place-lookup";
-import { locate, placeQuery } from "@/features/answer/places";
+import { locate, placeDrafts, placedIndexOf, placeQuery } from "@/features/answer/places";
 import { validateOpenUI } from "@workspace/answer/program";
 
 function sparqlRow(id: string, lat: number, lon: number): Record<string, unknown> {
@@ -43,6 +43,11 @@ describe("finding the Wikidata item behind a Wikipedia title", () => {
 
   it("returns nothing for a response it can't read", () => {
     expect(itemIdsByTitle({ error: "bad" }, ["Seville"]).size).toBe(0);
+  });
+
+  it("treats a reply with no pages as unreadable, so it isn't cached as places with no coordinates", () => {
+    expect(itemIdsByTitle({ query: {} }, ["Seville"]).size).toBe(0);
+    expect(itemIdsByTitle({ query: { pages: [] } }, ["Seville"]).size).toBe(0);
   });
 });
 
@@ -110,6 +115,18 @@ describe("placing a stop on the map", () => {
     expect(locate({ name: "Guam" }, resolved)).toEqual({ lat: 13.5, lon: 144.8 });
     expect(locate({ name: "Cebu", place: "Cebu City" }, resolved)).toBeNull();
     expect(locate({ name: "Unknown isle" }, resolved)).toBeNull();
+  });
+
+  it("keeps a picked stop picked when an earlier stop is placed later", () => {
+    const drafts = [{ name: "Seville" }, { name: "Guam" }];
+    const before = placeDrafts(drafts, new Map([["Guam", { lat: 13.5, lon: 144.8 }]]));
+    const pickedDraft = before[0]?.draftIndex ?? null;
+    const after = placeDrafts(drafts, resolved);
+
+    expect(before.map((stop) => stop.name)).toEqual(["Guam"]);
+    expect(after[placedIndexOf(after, pickedDraft)]?.name).toBe("Guam");
+    expect(placedIndexOf(after, null)).toBe(-1);
+    expect(placedIndexOf(before, 0)).toBe(-1);
   });
 });
 

@@ -56,13 +56,26 @@ export function isLookupTitle(title: string): boolean {
   );
 }
 
+/** Where a placed draft sits, and its index among all drafts so a pick survives others appearing. */
+export interface PlacedPoint extends LatLon {
+  readonly draftIndex: number;
+}
+
 /** Gives every draft its coordinates and drops the ones nothing can place. */
 export function placeDrafts<TDraft extends PlaceDraft>(
   drafts: readonly TDraft[],
   resolved: ResolvedPlaces,
-): readonly (TDraft & LatLon)[] {
-  return drafts.flatMap((draft) => {
+): readonly (TDraft & PlacedPoint)[] {
+  return drafts.flatMap((draft, draftIndex) => {
     const point = locate(draft, resolved);
-    return point ? [{ ...draft, ...point }] : [];
+    return point ? [{ ...draft, ...point, draftIndex }] : [];
   });
+}
+
+/** Where the picked draft sits among the placed ones, or -1 when nothing is picked or it is not placed. */
+export function placedIndexOf(
+  placed: readonly { readonly draftIndex: number }[],
+  pickedDraft: number | null,
+): number {
+  return pickedDraft === null ? -1 : placed.findIndex((item) => item.draftIndex === pickedDraft);
 }

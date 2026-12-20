@@ -9,8 +9,8 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import type { HistoricalIconId } from "@workspace/answer/icons";
 
-import type { LatLon, PlaceDraft } from "../places";
-import { placeDrafts, placeQuery } from "../places";
+import type { PlaceDraft, PlacedPoint } from "../places";
+import { placeDrafts, placedIndexOf, placeQuery } from "../places";
 import { HistoricalIcon, readHistoricalIcon } from "./icon-map";
 import type { MapCanvasPoint } from "./map-canvas";
 import { LazyMapCanvas, MapSlot } from "./map-slot";
@@ -95,7 +95,7 @@ function parseWorldPin(raw: unknown): WorldPinDraft | null {
 function usePlacedDrafts<TDraft extends PlaceDraft>(
   raw: unknown,
   parse: (item: unknown) => TDraft | null,
-): readonly (TDraft & LatLon)[] {
+): readonly (TDraft & PlacedPoint)[] {
   const drafts = useMemo(() => readArray(raw, parse), [raw, parse]);
   const queries = useMemo(() => drafts.map((draft) => placeQuery(draft)), [drafts]);
   const resolved = usePlaces(queries);
@@ -288,18 +288,18 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
   const metricLabel = readText(props["metricLabel"]);
   const stops = usePlacedDrafts(props["stops"], parseRouteStop);
   const closedLoop = readBoolean(props["closedLoop"]);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [pickedDraft, setPickedDraft] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
   const legs = useMemo(() => buildRouteLegs(stops, closedLoop), [stops, closedLoop]);
   const playback = usePlayback(legs.length * 2 + 1, legMs);
   const drawnLegs = Math.ceil(playback.step / 2);
   const reachedIndex = Math.floor(playback.step / 2) % Math.max(1, stops.length);
-  const activeIndex =
-    selectedIndex !== null && selectedIndex < stops.length ? selectedIndex : reachedIndex;
+  const pickedIndex = placedIndexOf(stops, pickedDraft);
+  const activeIndex = pickedIndex === -1 ? reachedIndex : pickedIndex;
   const activeStop = stops[activeIndex];
   const pick = (index: number): void => {
-    setSelectedIndex(index);
+    setPickedDraft(stops[index]?.draftIndex ?? null);
     playback.finish();
   };
 
@@ -405,16 +405,19 @@ export function RouteMapView({ props }: { readonly props: Record<string, unknown
 export function WorldPinView({ props }: { readonly props: Record<string, unknown> }): ReactNode {
   const title = readText(props["title"]);
   const pins = usePlacedDrafts(props["pins"], parseWorldPin);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [pickedDraft, setPickedDraft] = useState<number | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
 
   const defaultIndex = Math.max(
     0,
     pins.findIndex((pin) => pin.highlight),
   );
-  const activeIndex =
-    selectedIndex !== null && selectedIndex < pins.length ? selectedIndex : defaultIndex;
+  const pickedIndex = placedIndexOf(pins, pickedDraft);
+  const activeIndex = pickedIndex === -1 ? defaultIndex : pickedIndex;
   const activePin = pins[activeIndex];
+  const pick = (index: number): void => {
+    setPickedDraft(pins[index]?.draftIndex ?? null);
+  };
 
   const mapPoints = useMemo<readonly MapCanvasPoint[]>(
     () =>
@@ -430,7 +433,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
   );
 
   const fallback = (
-    <SvgPinFallback title={title} pins={pins} activeIndex={activeIndex} onPick={setSelectedIndex} />
+    <SvgPinFallback title={title} pins={pins} activeIndex={activeIndex} onPick={pick} />
   );
 
   return (
@@ -453,7 +456,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
           <LazyMapCanvas
             ariaLabel={title ?? "World locator map"}
             points={mapPoints}
-            onSelect={setSelectedIndex}
+            onSelect={pick}
             onUnavailable={() => setMapUnavailable(true)}
           />
         </MapSlot>
@@ -472,7 +475,7 @@ export function WorldPinView({ props }: { readonly props: Record<string, unknown
                 key={`${pin.name}-pin-${index}`}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedIndex(index)}
+                onClick={() => pick(index)}
                 className={cn(
                   "inline-flex pressable items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   active

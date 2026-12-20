@@ -12,14 +12,12 @@ const pagePropsSchema = z.object({
   query: z.object({
     normalized: z.array(titleMoveSchema).optional(),
     redirects: z.array(titleMoveSchema).optional(),
-    pages: z
-      .array(
-        z.object({
-          title: z.string(),
-          pageprops: z.object({ wikibase_item: z.string().optional() }).optional(),
-        }),
-      )
-      .optional(),
+    pages: z.array(
+      z.object({
+        title: z.string(),
+        pageprops: z.object({ wikibase_item: z.string().optional() }).optional(),
+      }),
+    ),
   }),
 });
 
@@ -65,7 +63,7 @@ export function itemIdsByTitle(
   if (!parsed.success) {
     return new Map();
   }
-  const { normalized = [], redirects = [], pages = [] } = parsed.data.query;
+  const { normalized = [], redirects = [], pages } = parsed.data.query;
   const normalizedTo = new Map(normalized.map((move) => [move.from, move.to]));
   const redirectedTo = new Map(redirects.map((move) => [move.from, move.to]));
   const itemByPage = new Map(
